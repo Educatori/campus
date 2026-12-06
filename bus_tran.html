@@ -43,22 +43,19 @@
     margin:0;padding:8px;color:#000;line-height:1.1;background:#fff;
   }
 
-  header{margin-bottom:12px;padding:10px;text-align:center;}
-  header h1{display:inline-block;margin:0;font-size:1.4rem;}
-  header h1 a{text-decoration:none;color:#2c3e50;}
-
-  .header-row{
-    display:flex;justify-content:space-between;align-items:center;
-    flex-wrap:wrap;gap:10px;margin-bottom:12px;padding:10px;
-  }
-  .header-row h1{font-size:1.3rem;margin:0;}
-  .header-row h1 a{text-decoration:none;color:#2c3e50;}
-  .header-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
-  .status-badge{font-size:0.72rem;padding:4px 10px;border-radius:12px;font-weight:bold;letter-spacing:0.03em;}
-  .status-badge.connected{background:#d5f5e3;color:#1e8449;}
-  .status-badge.disconnected{background:#fadbd8;color:#a93226;}
-  .btn-logout{padding:6px 14px;background:#c0392b;color:#fff;border:none;border-radius:16px;font-weight:bold;font-size:0.75rem;cursor:pointer;}
-  #lastResetDate{font-size:0.72rem;color:#888;}
+ .btn-logout {
+    background: var(--absent-dim);
+    color: var(--absent);
+    border: none;
+    cursor: pointer;
+    font-weight: 700;
+    font-family: var(--font);
+    font-size: 0.78rem;
+    padding: 6px 14px;
+    border-radius: var(--radius);
+    transition: all var(--t);
+}
+.btn-logout:hover { filter: brightness(0.95); }
 
   .subtitle{text-align:center;font-size:.82rem;margin-bottom:10px;color:#444;}
 
@@ -192,7 +189,17 @@
     #loginScreen{display:none!important;}
     .header-actions{display:none!important;}
   }
-</style>
+  /* Header: 3 elementi in .header-actions possono andare a capo */
+.header-actions { flex-wrap: wrap; }
+
+/* Timestamp reset: piccola etichetta discreta */
+#lastResetDate {
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    white-space: nowrap;
+}
+  </style>
 </head>
 <body>
 
@@ -215,14 +222,18 @@
      ═══════════════════════════════════════════════════════ -->
 <div id="appContent" style="display:none;">
 
-  <div class="header-row no-print">
-    <h1><a href="trasportini.html">Transfer Lunch</a></h1>
-    <div class="header-actions">
-      <span id="lastResetDate"></span>
-      <div id="connection-status" class="status-badge" role="status" aria-live="polite">🟢 Caricamento…</div>
-      <button id="btnLogout" class="btn-logout" title="Esci">❌ ESCI</button>
+  <header class="no-print">
+    <div class="header-brand">
+        <h1><a href="trasportini.html">Transfer Lunch</a></h1>
+        <div id="todayDate"><i>appello condiviso</i></div>
     </div>
-  </div>
+    <div id="digitalClock">--:--:--</div>
+    <div class="header-actions">
+        <span id="lastResetDate"></span>
+        <div id="connection-status" class="status-badge connected" role="status" aria-live="polite">🟢 Caricamento…</div>
+        <button id="btnLogout" class="btn-logout" title="Esci" aria-label="Esci">❌ ESCI</button>
+    </div>
+</header>
 
   <div class="subtitle" id="subtitle">Transfer Lunch – Caricamento dati…</div>
 
