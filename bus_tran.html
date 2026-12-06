@@ -259,6 +259,16 @@
 <script src="js/dati/cognomi-auto.js"></script>
 
 <script>
+
+  /* Orologio header */
+(function aggiornaOrologio(){
+    var el = document.getElementById('digitalClock');
+    if (el) el.textContent = new Date().toLocaleTimeString('it-IT');
+})();
+setInterval(function(){
+    var el = document.getElementById('digitalClock');
+    if (el) el.textContent = new Date().toLocaleTimeString('it-IT');
+}, 1000);
 /* ═════════════════════════════════════════════════════════════
    COSTANTI
    ═════════════════════════════════════════════════════════════ */
