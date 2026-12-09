@@ -1,63 +1,46 @@
 /**
  * js/pannello/assenze-programmate.js
  * ─────────────────────────────────────────────────────────────
- * Gestione assenze programmate (side panel):
- *   • assenzeProgrammate                      → stato globale
- *   • salvaAssenzeProgrammate()               → localStorage + Firebase
- *   • caricaAssenzeProgrammate()              → legge da localStorage
- *   • window.setAssenzeProgrammateFromRemote  → aggiorna da onValue()
- *   • ymdLocale()                             → date YYYY-MM-DD immune ai fusi
- *   • isAssenteProgrammato()                  → check periodo
- *   • aggiungiAssenza()                       → aggiunge periodo
- *   • renderListaAssenze()                    → lista nel side panel
- *   • rimuoviAssenza()                        → rimuove periodo
- *   • popolaSelectStudenti()                  → <select> studenti
- *   • popolaSelectClassi()                    → <select> classi
+ * Gestione assenze programmate (side panel) con CASCATA
+ * classe → studente:
+ *   • popolaSelectClassi()                    → <select> classi (univoche)
+ *   • popolaSelectStudenti()                  → cache filtrata per classe
+ *   • suggerisciStudenti() / selezionaStudente() → autocomplete
+ *   • aggiungiAssenza()                       → singolo o intera classe
+ *   • renderListaAssenze() / rimuoviAssenza()
+ *   • pulisciAssenzeScadute()
+ *   • salvaAssenzeProgrammate() / caricaAssenzeProgrammate()
+ *   • window.setAssenzeProgrammateFromRemote()
  *
  * Dipendenze runtime:
- *   - studenticonvittori                         → data-loader.js
- *   - ricaricaListaStudenti()                    → campus_hub-script.js
- *   - window.APP_MODE, window.salvaAssenzeProgrammateFirebase
+ *   - studenticonvittori                 → data-loader.js
+ *   - ricaricaListaStudenti()            → campus_hub-script.js
+ *   - window.APP_MODE,
+ *     window.salvaAssenzeProgrammateFirebase
  *
  * ⚠️ Caricare DOPO core/persistenza.js e PRIMA di campus_hub-script.js.
  * ─────────────────────────────────────────────────────────────
  */
 
-// Stato globale delle assenze programmate
+// ─────────────────────────────────────────────────────────────
+// STATO GLOBALE
+// ─────────────────────────────────────────────────────────────
 let assenzeProgrammate = {};
 
-// Cache interna per la ricerca nel select
+// Cache interna per l'autocomplete (già filtrata per classe)
 let _studentiOrdinati = [];
 
-/**
- * Apre/chiude la sotto-scheda "Aggiungi" e ruota l'icona.
- */
-function toggleBoxAggiungi() {
-    const box = document.getElementById("boxAggiungiAssenza");
-    const btn = document.getElementById("btnApriAggiungi");
-    if (!box || !btn) return;
-
-    const isOpen = box.style.display !== "none";
-    box.style.display = isOpen ? "none" : "block";
-    btn.classList.toggle("aperto", !isOpen);
-    btn.textContent = isOpen ? "Aggiungi" : "✖ Chiudi";
-
-    if (!isOpen) {
-        // focus sulla ricerca all'apertura
-        const input = document.getElementById("cercaStudente");
-        if (input) setTimeout(() => input.focus(), 50);
-    }
+// Helper di normalizzazione: trim + upper + collapse spazi
+function _normClasse(v) {
+    return (v || "").toString().trim().toUpperCase().replace(/\s+/g, "");
 }
-
 
 // ─────────────────────────────────────────────────────────────
 // SALVA / CARICA
 // ─────────────────────────────────────────────────────────────
 function salvaAssenzeProgrammate() {
-    // 1. Backup locale (sempre, anche offline)
     localStorage.setItem("assenzeProgrammate", JSON.stringify(assenzeProgrammate));
 
-    // 2. Sync su Firebase (solo in modalità online)
     if (window.APP_MODE === 'online' &&
         typeof window.salvaAssenzeProgrammateFirebase === 'function') {
         window.salvaAssenzeProgrammateFirebase(assenzeProgrammate)
@@ -70,17 +53,10 @@ function caricaAssenzeProgrammate() {
     assenzeProgrammate = saved ? JSON.parse(saved) : {};
 }
 
-/**
- * Riceve i dati remoti di assenze programmate da Firebase
- * e li applica all'interfaccia. Chiamata da onValue().
- */
-window.setAssenzeProgrammateFromRemote = function(val) {
+window.setAssenzeProgrammateFromRemote = function (val) {
     assenzeProgrammate = val || {};
-
-    // Aggiorna la cache locale così sopravvive a reload offline
     localStorage.setItem("assenzeProgrammate", JSON.stringify(assenzeProgrammate));
 
-    // Ridisegna pannello + card
     if (typeof renderListaAssenze === "function") renderListaAssenze();
     if (typeof ricaricaListaStudenti === "function") ricaricaListaStudenti();
 
@@ -97,64 +73,200 @@ function ymdLocale(d) {
     return `${y}-${m}-${g}`;
 }
 
-/**
- * Verifica se uno studente è assente programmato per la data indicata.
- * Confronto lessicografico su stringhe YYYY-MM-DD (equivalente a
- * confronto date, ma immune agli shift di fuso orario).
- */
 function isAssenteProgrammato(cognome, data) {
     const lista = assenzeProgrammate[cognome.toUpperCase()];
     if (!lista) return false;
 
     const oggiYmd = ymdLocale(data);
-
-    return lista.some((periodo) => {
-        return oggiYmd >= periodo.dal && oggiYmd <= periodo.al;
-    });
+    return lista.some((periodo) => oggiYmd >= periodo.dal && oggiYmd <= periodo.al);
 }
+
+// ─────────────────────────────────────────────────────────────
+// UI: TOGGLE SOTTO-SCHEDA "AGGIUNGI"
+// ─────────────────────────────────────────────────────────────
+function toggleBoxAggiungi() {
+    const box = document.getElementById("boxAggiungiAssenza");
+    const btn = document.getElementById("btnApriAggiungi");
+    if (!box || !btn) return;
+
+    const isOpen = box.style.display !== "none";
+    box.style.display = isOpen ? "none" : "block";
+    btn.classList.toggle("aperto", !isOpen);
+    btn.textContent = isOpen ? "Aggiungi" : "✖ Chiudi";
+
+    if (!isOpen) {
+        const input = document.getElementById("cercaStudente");
+        if (input) setTimeout(() => input.focus(), 50);
+    }
+}
+
+// ─────────────────────────────────────────────────────────────
+// SELECT CLASSI
+// ─────────────────────────────────────────────────────────────
+function popolaSelectClassi() {
+    const sel = document.getElementById("selectClasse");
+    if (!sel || typeof studenticonvittori === "undefined") return;
+
+    // Classi univoche, ordinate in modo naturale (2A < 10A)
+    const classi = [...new Set(
+        studenticonvittori
+            .map(s => (s.classe || "").toString().trim())
+            .filter(Boolean)
+    )].sort((a, b) => a.localeCompare(b, "it", { numeric: true }));
+
+    const precedente = sel.value;
+
+    sel.innerHTML =
+        '<option value="">— Tutte / nessuna —</option>' +
+        classi.map(c => `<option value="${c}">${c}</option>`).join("");
+
+    // Ripristina la selezione se ancora valida
+    if (classi.includes(precedente)) sel.value = precedente;
+}
+
+// ─────────────────────────────────────────────────────────────
+// AUTOCOMPLETAMENTO STUDENTI (filtrato per classe)
+// ─────────────────────────────────────────────────────────────
+function popolaSelectStudenti() {
+    if (typeof studenticonvittori === "undefined") return;
+
+    const selClasse  = document.getElementById("selectClasse");
+    const classeNorm = _normClasse(selClasse ? selClasse.value : "");
+
+    _studentiOrdinati = studenticonvittori
+        .filter(s => !classeNorm || _normClasse(s.classe) === classeNorm)
+        .sort((a, b) => {
+            const ca = (a.cognome || "").localeCompare(b.cognome || "", "it");
+            if (ca !== 0) return ca;
+            return (a.nome || "").localeCompare(b.nome || "", "it");
+        });
+}
+
+function suggerisciStudenti(query) {
+    const listDiv     = document.getElementById("listaSuggerimentiStudenti");
+    const hiddenInput = document.getElementById("selectStudente");
+    if (!listDiv) return;
+
+    // Se l'utente scrive, invalida la selezione precedente
+    if (hiddenInput) hiddenInput.value = "";
+
+    const q = (query || "").trim().toLowerCase();
+    if (!q) {
+        listDiv.style.display = "none";
+        return;
+    }
+
+    const match = _studentiOrdinati.filter(s => {
+        const cognome = (s.cognome || "").toLowerCase();
+        const nome    = (s.nome    || "").toLowerCase();
+        const classe  = (s.classe  || "").toLowerCase();
+        return cognome.includes(q) || nome.includes(q) || classe.includes(q);
+    });
+
+    if (match.length === 0) {
+        listDiv.innerHTML = `<div style="padding:8px; font-size:0.8rem; color:var(--text-muted);">Nessun risultato</div>`;
+        listDiv.style.display = "block";
+        return;
+    }
+
+    listDiv.innerHTML = match.slice(0, 50).map(s => `
+        <div onclick="selezionaStudente('${(s.cognome || '').replace(/'/g, "\\'")}')"
+             style="padding:8px 12px; cursor:pointer; font-size:0.82rem; border-bottom:1px solid var(--border);"
+             onmouseover="this.style.background='var(--bg-3)'"
+             onmouseout="this.style.background='transparent'">
+            <b>${s.cognome}</b> ${s.nome || ''}
+            <span style="color:var(--text-muted); font-size:0.75rem;">(${s.classe || ''})</span>
+        </div>`).join("");
+
+    listDiv.style.display = "block";
+}
+
+function selezionaStudente(cognome) {
+    const input       = document.getElementById("cercaStudente");
+    const hiddenInput = document.getElementById("selectStudente");
+    const listDiv     = document.getElementById("listaSuggerimentiStudenti");
+
+    const studente = studenticonvittori.find(
+        s => (s.cognome || "").toUpperCase() === (cognome || "").toUpperCase()
+    );
+    if (!studente) return;
+
+    if (input)       input.value = `${studente.cognome} ${studente.nome || ''}`.trim();
+    if (hiddenInput) hiddenInput.value = (studente.cognome || "").toUpperCase();
+
+    // Cascata bidirezionale: allinea la classe alla classe dello studente
+    const selClasse = document.getElementById("selectClasse");
+    if (selClasse && studente.classe) {
+        if (_normClasse(selClasse.value) !== _normClasse(studente.classe)) {
+            selClasse.value = studente.classe;
+            popolaSelectStudenti(); // riallinea la cache
+        }
+    }
+
+    if (listDiv) listDiv.style.display = "none";
+}
+
+// Chiude la lista suggerimenti al click esterno
+document.addEventListener('click', function (e) {
+    const listDiv = document.getElementById("listaSuggerimentiStudenti");
+    const input   = document.getElementById("cercaStudente");
+    if (listDiv && input && !input.contains(e.target) && !listDiv.contains(e.target)) {
+        listDiv.style.display = "none";
+    }
+});
+
+// ─────────────────────────────────────────────────────────────
+// CASCATA: cambio classe → reset studente + ripopola cache
+// ─────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+    const selClasse = document.getElementById('selectClasse');
+    if (!selClasse) return;
+
+    selClasse.addEventListener('change', () => {
+        const input  = document.getElementById('cercaStudente');
+        const hidden = document.getElementById('selectStudente');
+        const lista  = document.getElementById('listaSuggerimentiStudenti');
+
+        if (input)  input.value = '';
+        if (hidden) hidden.value = '';
+        if (lista)  lista.style.display = 'none';
+
+        popolaSelectStudenti();
+    });
+});
 
 // ─────────────────────────────────────────────────────────────
 // AGGIUNGI / RIMUOVI
 // ─────────────────────────────────────────────────────────────
 function aggiungiAssenza() {
-    const cognomeSel = document.getElementById("selectStudente").value;
-    const classeSel  = document.getElementById("selectClasse").value;
+    const cognomeSel = (document.getElementById("selectStudente").value || "").trim();
+    const classeSel  = (document.getElementById("selectClasse").value  || "").trim();
     const dal        = document.getElementById("dataDal").value;
     const al         = document.getElementById("dataAl").value;
 
     if (!dal || !al) return alert("Seleziona entrambe le date");
+    if (dal > al)    return alert("La data 'dal' non può essere successiva alla data 'al'");
 
-    // Validazione: se è stata scelta una classe, ignora lo studente
-    // (e viceversa) per evitare inserimenti "doppi" ambigui.
-    if (classeSel && cognomeSel) {
-        const ok = confirm(
-            `Hai selezionato sia uno studente (${cognomeSel}) sia una classe (${classeSel}).\n\n` +
-            `Verrà applicata SOLO la classe. Continuare?`
-        );
-        if (!ok) return;
-    }
-
-    if (!dal || !al) return alert("Seleziona entrambe le date");
-
-    // ── Controllo coerenza date ──
-    if (dal > al) {
-        return alert("La data 'dal' non può essere successiva alla data 'al'");
-    }
-
+    const classeNorm = _normClasse(classeSel);
     let studentiDaAggiornare = [];
 
-    if (classeSel) {
+    if (classeNorm) {
+        // Classe selezionata → applica a TUTTA la classe.
+        // (eventuale studente selezionato viene ignorato: la classe è più ampia e prevedibile)
         studentiDaAggiornare = studenticonvittori
-            .filter((s) => s.classe === classeSel)
-            .map((s) => s.cognome.toUpperCase());
+            .filter(s => _normClasse(s.classe) === classeNorm)
+            .map(s => (s.cognome || "").toUpperCase())
+            .filter(Boolean);
+
+        if (studentiDaAggiornare.length === 0) {
+            console.warn("Classi disponibili:",
+                [...new Set(studenticonvittori.map(s => s.classe))]);
+            return alert(`Nessuno studente trovato per la classe "${classeSel}".`);
+        }
     } else if (cognomeSel) {
         studentiDaAggiornare = [cognomeSel.toUpperCase()];
     } else {
-        return alert("Seleziona uno studente o una classe");
-    }
-
-    if (studentiDaAggiornare.length === 0) {
-        return alert("Nessuno studente trovato per la selezione effettuata");
+        return alert("Seleziona una classe o uno studente");
     }
 
     // ── Evita duplicati esatti (stesso cognome + stesso periodo) ──
@@ -179,7 +291,6 @@ function aggiungiAssenza() {
         aggiunti++;
     });
 
-    // Se non è stato aggiunto nulla, avvisa e non chiudere
     if (aggiunti === 0) {
         return alert(
             `Nessuna nuova assenza aggiunta: ${duplicati} period${duplicati === 1 ? 'o' : 'i'} ` +
@@ -189,9 +300,9 @@ function aggiungiAssenza() {
 
     salvaAssenzeProgrammate();
     renderListaAssenze();
-    ricaricaListaStudenti();
+    if (typeof ricaricaListaStudenti === "function") ricaricaListaStudenti();
 
-    // ── CHIUSURA SOTTO-SCHEDA + RESET RICERCA ──
+    // ── CHIUSURA SOTTO-SCHEDA + RESET ──
     const box        = document.getElementById("boxAggiungiAssenza");
     const btn        = document.getElementById("btnApriAggiungi");
     const inputCerca = document.getElementById("cercaStudente");
@@ -199,7 +310,7 @@ function aggiungiAssenza() {
     const selClasse  = document.getElementById("selectClasse");
 
     if (inputCerca) inputCerca.value = "";
-    if (selStud)    { selStud.value = ""; popolaSelectStudenti(); }
+    if (selStud)    selStud.value = "";
     if (selClasse)  selClasse.value = "";
 
     if (box) box.style.display = "none";
@@ -208,21 +319,25 @@ function aggiungiAssenza() {
         btn.classList.remove("aperto");
     }
 
-    // Feedback opzionale
-    console.log(`✅ Assenze aggiunte: ${aggiunti} student${aggiunti === 1 ? 'o' : 'i'}` +
-                (duplicati ? ` (${duplicati} duplicat${duplicati === 1 ? 'o' : 'i'} ignorat${duplicati === 1 ? 'o' : 'i'})` : ""));
+    // Ricarica la cache studente (ora "tutti", classe resettata)
+    popolaSelectStudenti();
+
+    console.log(
+        `✅ Assenze aggiunte: ${aggiunti} student${aggiunti === 1 ? 'o' : 'i'}` +
+        (duplicati
+            ? ` (${duplicati} duplicat${duplicati === 1 ? 'o' : 'i'} ignorat${duplicati === 1 ? 'o' : 'i'})`
+            : "")
+    );
 }
 
 function renderListaAssenze() {
     const container = document.getElementById("listaAssenze");
     if (!container) return;
 
-    // ── Data di oggi in formato YYYY-MM-DD (immune ai fusi) ──
     const oggiYmd = ymdLocale(new Date());
 
-    // ── Filtra: mostra solo periodi ancora attivi o futuri (al >= oggi) ──
-    // NB: conserviamo l'indice originale (__idx) così rimuoviAssenza()
-    //     agisce sulla posizione corretta nell'array di origine.
+    // Mostra solo periodi ancora attivi o futuri (al >= oggi),
+    // conservando l'indice originale per rimuoviAssenza()
     const entries = Object.entries(assenzeProgrammate)
         .map(([cognome, periodi]) => {
             const validi = (periodi || [])
@@ -232,7 +347,6 @@ function renderListaAssenze() {
         })
         .filter(([, validi]) => validi.length > 0);
 
-    // ── Stato vuoto ──
     if (entries.length === 0) {
         container.innerHTML = `
             <p style="font-size:0.82em;color:#666;font-style:italic;
@@ -242,42 +356,24 @@ function renderListaAssenze() {
         return;
     }
 
-    // ── Render ──
-    container.innerHTML = entries
-        .map(([cognome, validi]) => {
-            const cognomeJs = cognome.replace(/'/g, "\\'");
-            return `
+    container.innerHTML = entries.map(([cognome, validi]) => {
+        const cognomeJs = cognome.replace(/'/g, "\\'");
+        return `
             <div style="margin-bottom:10px;">
                 <b>${cognome}</b>
-                ${validi
-                    .map((p) => `
+                ${validi.map((p) => `
                     <div style="font-size:0.8em;">
                         ${p.dal} → ${p.al}
                         <button onclick="rimuoviAssenza('${cognomeJs}', ${p.__idx})">❌</button>
-                    </div>
-                `)
-                    .join("")}
-            </div>
-        `;
-        })
-        .join("");
+                    </div>`).join("")}
+            </div>`;
+    }).join("");
 }
 
-/**
- * Rimuove DEFINITIVAMENTE da assenzeProgrammate tutti i periodi
- * già terminati (al < oggi). Se un cognome resta senza periodi
- * attivi, viene eliminato del tutto.
- *
- * Propaga la modifica su localStorage + Firebase tramite
- * salvaAssenzeProgrammate() e ridisegna UI + card studenti.
- */
 function pulisciAssenzeScadute() {
     const oggiYmd = ymdLocale(new Date());
 
-    // ── 1. Conta cosa verrà rimosso (per il messaggio di conferma) ──
     let periodiRimossi = 0;
-    let cognomiSvuotati = 0;
-
     Object.values(assenzeProgrammate).forEach((periodi) => {
         (periodi || []).forEach((p) => {
             if (p.al < oggiYmd) periodiRimossi++;
@@ -289,7 +385,6 @@ function pulisciAssenzeScadute() {
         return;
     }
 
-    // ── 2. Conferma esplicita (operazione irreversibile) ──
     const ok = confirm(
         `Cancellazione definitiva di ${periodiRimossi} assenz${periodiRimossi === 1 ? 'a' : 'e'} ` +
         `archiviat${periodiRimossi === 1 ? 'a' : 'e'}.\n\n` +
@@ -298,11 +393,9 @@ function pulisciAssenzeScadute() {
     );
     if (!ok) return;
 
-    // ── 3. Potatura ──
+    let cognomiSvuotati = 0;
     Object.keys(assenzeProgrammate).forEach((cognome) => {
-        const filtrati = (assenzeProgrammate[cognome] || [])
-            .filter((p) => p.al >= oggiYmd);
-
+        const filtrati = (assenzeProgrammate[cognome] || []).filter((p) => p.al >= oggiYmd);
         if (filtrati.length === 0) {
             delete assenzeProgrammate[cognome];
             cognomiSvuotati++;
@@ -311,109 +404,23 @@ function pulisciAssenzeScadute() {
         }
     });
 
-    // ── 4. Persistenza (localStorage + Firebase) + refresh UI ──
     salvaAssenzeProgrammate();
     renderListaAssenze();
     if (typeof ricaricaListaStudenti === "function") ricaricaListaStudenti();
 
-    console.log(`🧹 Pulizia assenze: ${periodiRimossi} periodi rimossi, ` +
-                `${cognomiSvuotati} cognomi eliminati.`);
+    console.log(
+        `🧹 Pulizia assenze: ${periodiRimossi} periodi rimossi, ` +
+        `${cognomiSvuotati} cognomi eliminati.`
+    );
 }
 
 function rimuoviAssenza(cognome, index) {
+    if (!assenzeProgrammate[cognome]) return;
     assenzeProgrammate[cognome].splice(index, 1);
     if (assenzeProgrammate[cognome].length === 0) {
         delete assenzeProgrammate[cognome];
     }
-   salvaAssenzeProgrammate();
+    salvaAssenzeProgrammate();
     renderListaAssenze();
-    ricaricaListaStudenti();
-    // (la ❌ non chiude nulla, solo il box aggiungi si chiude)
+    if (typeof ricaricaListaStudenti === "function") ricaricaListaStudenti();
 }
-// ─────────────────────────────────────────────────────────────
-// AUTOCOMPLETAMENTO STUDENTI
-// ─────────────────────────────────────────────────────────────
-
-// Svuota la cache e la select quando si apre il pannello
-function popolaSelectStudenti() {
-    // Ora non c'è più una select, ma un input hidden + div suggerimenti.
-    // La cache _studentiOrdinati serve solo per i suggerimenti.
-    if (typeof studenticonvittori === "undefined") return;
-    
-    _studentiOrdinati = [...studenticonvittori].sort((a, b) => {
-        const ca = (a.cognome || "").localeCompare(b.cognome || "", "it");
-        if (ca !== 0) return ca;
-        return (a.nome || "").localeCompare(b.nome || "", "it");
-    });
-}
-
-// Funzione chiamata oninput sull'input "cercaStudente"
-function suggerisciStudenti(query) {
-    const listDiv = document.getElementById("listaSuggerimentiStudenti");
-    const hiddenInput = document.getElementById("selectStudente");
-    
-    // Se scrive, resettiamo il valore selezionato in precedenza
-    if (hiddenInput) hiddenInput.value = "";
-
-    const q = (query || "").trim().toLowerCase();
-    if (!q) {
-        listDiv.style.display = "none";
-        return;
-    }
-
-    const match = _studentiOrdinati.filter(s => {
-        const cognome = (s.cognome || "").toLowerCase();
-        const nome = (s.nome || "").toLowerCase();
-        const classe = (s.classe || "").toLowerCase();
-        return cognome.includes(q) || nome.includes(q) || classe.includes(q);
-    });
-
-    if (match.length === 0) {
-        listDiv.innerHTML = `<div style="padding:8px; font-size:0.8rem; color:var(--text-muted);">Nessun risultato</div>`;
-        listDiv.style.display = "block";
-        return;
-    }
-
-    // Limita a max 50 risultati per non appesantire il DOM
-    const html = match.slice(0, 50).map(s => {
-        return `<div onclick="selezionaStudente('${s.cognome.replace(/'/g, "\\'")}')" 
-                     style="padding:8px 12px; cursor:pointer; font-size:0.82rem; border-bottom:1px solid var(--border);"
-                     onmouseover="this.style.background='var(--bg-3)'" 
-                     onmouseout="this.style.background='transparent'">
-                    <b>${s.cognome}</b> ${s.nome} <span style="color:var(--text-muted); font-size:0.75rem;">(${s.classe})</span>
-                </div>`;
-    }).join("");
-
-    listDiv.innerHTML = html;
-    listDiv.style.display = "block";
-}
-
-// Chiamata quando si clicca su un suggerimento
-function selezionaStudente(cognome) {
-    const input = document.getElementById("cercaStudente");
-    const hiddenInput = document.getElementById("selectStudente");
-    const listDiv = document.getElementById("listaSuggerimentiStudenti");
-    
-    // Trova lo studente per mostrare Nome Cognome
-    const studente = studenticonvittori.find(s => s.cognome.toUpperCase() === cognome.toUpperCase());
-    
-    if (studente) {
-        input.value = `${studente.cognome} ${studente.nome}`;
-        hiddenInput.value = studente.cognome.toUpperCase(); // es. "ROSSI"
-    }
-    
-    listDiv.style.display = "none";
-    
-    // Resetta la classe selezionata per evitare conflitti
-    const selClasse = document.getElementById("selectClasse");
-    if (selClasse) selClasse.value = "";
-}
-
-// Chiude la lista suggerimenti se clicco fuori
-document.addEventListener('click', function(e) {
-    const listDiv = document.getElementById("listaSuggerimentiStudenti");
-    const input = document.getElementById("cercaStudente");
-    if (listDiv && input && !input.contains(e.target) && !listDiv.contains(e.target)) {
-        listDiv.style.display = "none";
-    }
-});
