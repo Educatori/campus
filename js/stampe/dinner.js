@@ -3,6 +3,17 @@
  * Stampa DINNER — include il blocco "Altri aggiunti in manuale" dalle card.
  */
 
+/**
+ * Ritorna true se il cognome è nella lista COGNOMI_DIETA.
+ * Match case-insensitive sul cognome normalizzato.
+ */
+function haDietaSpeciale(cognome) {
+    if (!cognome) return false;
+    const lista = window.COGNOMI_DIETA || [];
+    const c = cognome.toUpperCase().trim();
+    return lista.some(x => x.toUpperCase().trim() === c);
+}
+
 function generaTestoClassiTurno(turno) {
     const giornoSettimana = getDataCorrente().getDay();
     const turni = window.TURNI_DINNER || {};
@@ -58,6 +69,7 @@ function generaPopUpStampaDinner() {
         const nomeCompleto = r.dataset.nomeCompleto || "";
         const classe = r.dataset.classe || "";
         const nome = estraiNome(nomeCompleto, cognome);
+        const dietaSpeciale = haDietaSpeciale(cognome);
 
         const turnoOriginale = TURNI_DINNER[1].includes(classe) ? 1 : 2;
         let turnoEffettivo = turnoStudente(classe, cognome);
@@ -72,13 +84,14 @@ function generaPopUpStampaDinner() {
                 cognome: cognome.toUpperCase(),
                 nome: nome,
                 classe: classe,
-                nota: nota
+                nota: nota,
+                dieta: dietaSpeciale
             };
             if (turnoEffettivo === 1) switch1.push(obj);
             else switch2.push(obj);
         }
 
-                const isLab = isStudenteInLabOggi(classe, r.dataset.gruppo, oggi);
+        const isLab = isStudenteInLabOggi(classe, r.dataset.gruppo, oggi);
         const isPPNoCena = isPPNoDinnerOggi(cognome, giornoSett);
         const assenteProgrammato =
             typeof isAssenteProgrammato === "function" &&
@@ -87,7 +100,7 @@ function generaPopUpStampaDinner() {
             isLab ||
             isPPNoCena ||
             r.classList.contains("assente") ||
-            assenteProgrammato ||                       // ← assenza programmata
+            assenteProgrammato ||
             r.dataset.dinnerno === "1";
 
         const ppOggi = (typeof ORARI_PP !== "undefined" && ORARI_PP[cognome.toUpperCase()])
@@ -107,7 +120,8 @@ function generaPopUpStampaDinner() {
                     nome: nome,
                     classe: classe,
                     nota: isLab ? "LAB" : "",
-                    orario: orarioLabel
+                    orario: orarioLabel,
+                    dieta: dietaSpeciale
                 });
             } else {
                 p1++;
@@ -120,7 +134,8 @@ function generaPopUpStampaDinner() {
                     nome: nome,
                     classe: classe,
                     nota: isLab ? "LAB" : "",
-                    orario: orarioLabel
+                    orario: orarioLabel,
+                    dieta: dietaSpeciale
                 });
             } else {
                 p2++;
@@ -137,7 +152,7 @@ function generaPopUpStampaDinner() {
     switch2.sort(ordinaCognome);
 
     function buildGrigliaNomi(lista, opzioni = {}) {
-        const { mostraNota = false, mostraClasse = true, mostraOrario = false } = opzioni;
+        const { mostraNota = false, mostraClasse = true, mostraOrario = false, mostraDieta = false } = opzioni;
 
         if (!lista.length) {
             return `<div class="griglia-nomi"><div class="nome-item"><i>Nessuno</i></div></div>`;
@@ -154,7 +169,10 @@ function generaPopUpStampaDinner() {
                 const tagOrario = mostraOrario && o.orario
                     ? ` <span class="tag-orario">${o.orario}</span>`
                     : "";
-                return `<div class="nome-item"><b>${o.cognome}</b> ${o.nome}${tagClasse}${tagNota}${tagOrario}</div>`;
+                const tagDieta = mostraDieta && o.dieta
+                    ? ` <span class="tag-dieta" title="Dieta speciale">🥑</span>`
+                    : "";
+                return `<div class="nome-item"><b>${o.cognome}</b> ${o.nome}${tagClasse}${tagNota}${tagOrario}${tagDieta}</div>`;
             })
             .join("");
 
@@ -254,14 +272,20 @@ function generaPopUpStampaDinner() {
                 border: 1px solid #c7d2fe;
                 letter-spacing: 0.02em;
             }
+            .tag-dieta {
+                display: inline-block;
+                font-size: 0.9em;
+                vertical-align: middle;
+                margin-left: 4px;
+            }
         @media print {
                 body { padding: 8px 12px; font-size: 0.9em; }
                 .editable-notes { border: none; margin-bottom: 12px; padding: 6px; }
                 .griglia-nomi {
                     grid-template-columns: repeat(2, 1fr);
-                    font-size: 0.8em;          
+                    font-size: 0.8em;
                     gap: 0px 16px;
-                    margin: 4px 0 12px 0; 
+                    margin: 4px 0 12px 0;
                     line-height: 1.3;
                 }
                 .nome-item { padding: 1px 0; }
@@ -277,13 +301,14 @@ function generaPopUpStampaDinner() {
                 .stats-row span { font-size: 0.85em; }
                 .stats-row input { font-size: 1.1em; width: 55px; }
                 .label-sezione { font-size: 0.9em; margin-bottom: 4px; }
-                
+
                 /* Ridimensionamento dei tag per la stampa */
-                .tag-classe, .tag-nota, .tag-orario {
+                .tag-classe, .tag-nota, .tag-orario, .tag-dieta {
                     font-size: 0.85em;
                     padding: 2px 6px;
                     vertical-align: middle;
                 }
+                .tag-dieta { padding: 0; }
             }
         </style></head><body>
 
@@ -315,9 +340,9 @@ function generaPopUpStampaDinner() {
                         : ''}
                 </div>
                 <div class="label-sezione">Esclusi</div>
-                ${buildGrigliaNomi(n1, { mostraNota: true, mostraClasse: true, mostraOrario: true })}
+                ${buildGrigliaNomi(n1, { mostraNota: true, mostraClasse: true, mostraOrario: true, mostraDieta: true })}
                 <div class="label-sezione">Cambi Turno</div>
-                ${buildGrigliaNomi(switch1, { mostraNota: true, mostraClasse: true })}
+                ${buildGrigliaNomi(switch1, { mostraNota: true, mostraClasse: true, mostraDieta: true })}
             </div>
 
             <div class="section">
@@ -336,9 +361,9 @@ function generaPopUpStampaDinner() {
                         : ''}
                 </div>
                 <div class="label-sezione">Esclusi</div>
-                ${buildGrigliaNomi(n2, { mostraNota: true, mostraClasse: true, mostraOrario: true })}
+                ${buildGrigliaNomi(n2, { mostraNota: true, mostraClasse: true, mostraOrario: true, mostraDieta: true })}
                 <div class="label-sezione">Cambi Turno</div>
-                ${buildGrigliaNomi(switch2, { mostraNota: true, mostraClasse: true })}
+                ${buildGrigliaNomi(switch2, { mostraNota: true, mostraClasse: true, mostraDieta: true })}
             </div>
 
         </body></html>`);
