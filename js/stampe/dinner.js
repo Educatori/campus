@@ -150,6 +150,11 @@ function generaPopUpStampaDinner() {
     n2.sort(ordinaCognome);
     switch1.sort(ordinaCognome);
     switch2.sort(ordinaCognome);
+    
+    const lab1   = n1.filter(o => o.nota === 'LAB').length;
+    const diete1 = n1.filter(o => o.dieta).length;
+    const lab2   = n2.filter(o => o.nota === 'LAB').length;
+    const diete2 = n2.filter(o => o.dieta).length;
 
     function buildGrigliaNomi(lista, opzioni = {}) {
         const { mostraNota = false, mostraClasse = true, mostraOrario = false, mostraDieta = false } = opzioni;
@@ -334,9 +339,12 @@ function generaPopUpStampaDinner() {
                     <span>Presenti: <input type="number" value="${p1}"></span>
                     <span>+ EDU: <input type="number" value="2"></span>
                 </div>
-                <div class="stats-row" style="font-size:0.85em; margin-top:-4px;">
-                    ${n1.filter(o => o.nota === 'LAB').length > 0
-                        ? `<span>LAB: <input type="number" value="${n1.filter(o => o.nota === 'LAB').length}" style="font-size:1.1em; width:55px;"></span>`
+                                <div class="stats-row" style="font-size:0.85em; margin-top:-4px;">
+                    ${lab1 > 0
+                        ? `<span>LAB: <input type="number" value="${lab1}" style="font-size:1.1em; width:55px;"></span>`
+                        : ''}
+                    ${diete1 > 0
+                        ? `<span>DIETE 🥑: <input type="number" value="${diete1}" style="font-size:1.1em; width:55px;"></span>`
                         : ''}
                 </div>
                 <div class="label-sezione">Esclusi</div>
@@ -355,9 +363,12 @@ function generaPopUpStampaDinner() {
                     <span>Presenti: <input type="number" value="${p2}"></span>
                     <span>+ EDU: <input type="number" value="2"></span>
                 </div>
-                <div class="stats-row" style="font-size:0.85em; margin-top:-4px;">
-                    ${n2.filter(o => o.nota === 'LAB').length > 0
-                        ? `<span>LAB: <input type="number" value="${n2.filter(o => o.nota === 'LAB').length}" style="font-size:1.1em; width:55px;"></span>`
+                                <div class="stats-row" style="font-size:0.85em; margin-top:-4px;">
+                    ${lab2 > 0
+                        ? `<span>LAB: <input type="number" value="${lab2}" style="font-size:1.1em; width:55px;"></span>`
+                        : ''}
+                    ${diete2 > 0
+                        ? `<span>DIETE 🥑: <input type="number" value="${diete2}" style="font-size:1.1em; width:55px;"></span>`
                         : ''}
                 </div>
                 <div class="label-sezione">Esclusi</div>
