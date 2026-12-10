@@ -223,7 +223,7 @@ function generaPopUpStampaDinner() {
                 margin-bottom: 24px; font-family: inherit; resize: vertical;
             }
             .section {
-                margin-bottom: 28px; border-left: 6px solid #333;
+                margin-bottom: 10px; border-left: 6px solid #333;
                 padding-left: 18px; page-break-inside: avoid;
             }
             .section h3 { color: #2c3e50; }
@@ -249,7 +249,7 @@ function generaPopUpStampaDinner() {
             .griglia-nomi {
                 display: grid; grid-template-columns: repeat(2, 1fr);
                 gap: 3px 20px; margin: 4px 0 14px 0;
-                font-size: 0.85em; color: #333; line-height: 1.5;
+                font-size: 0.7em; color: #333; line-height: 1.3;
             }
             .nome-item {
                 padding: 2px 4px; border-bottom: 1px dotted #e0e0e0;
@@ -284,11 +284,11 @@ function generaPopUpStampaDinner() {
                 margin-left: 4px;
             }
         @media print {
-                body { padding: 8px 12px; font-size: 0.9em; }
+                body { padding: 8px 12px; font-size: 0.8em; }
                 .editable-notes { border: none; margin-bottom: 12px; padding: 6px; }
                 .griglia-nomi {
                     grid-template-columns: repeat(2, 1fr);
-                    font-size: 0.8em;
+                    font-size: 0.7em;
                     gap: 0px 16px;
                     margin: 4px 0 12px 0;
                     line-height: 1.3;
@@ -340,12 +340,14 @@ function generaPopUpStampaDinner() {
                     <span>+ EDU: <input type="number" value="2"></span>
                 </div>
                                 <div class="stats-row" style="font-size:0.85em; margin-top:-4px;">
-                    ${lab1 > 0
-                        ? `<span>LAB: <input type="number" value="${lab1}" style="font-size:1.1em; width:55px;"></span>`
-                        : ''}
+                    
                     ${diete1 > 0
-                        ? `<span>DIETE 🥑: <input type="number" value="${diete1}" style="font-size:1.1em; width:55px;"></span>`
+                        ? `<span>ESCL DIETE 🥑: <input type="number" value="${diete1}" style="font-size:1.1em; width:55px;"></span>`
                         : ''}
+                    ${lab1 > 0
+                        ? `<span>ESCL LAB: <input type="number" value="${lab1}" style="font-size:1.1em; width:55px;"></span>`
+                        : ''}
+                    
                 </div>
                 <div class="label-sezione">Esclusi</div>
                 ${buildGrigliaNomi(n1, { mostraNota: true, mostraClasse: true, mostraOrario: true, mostraDieta: true })}
@@ -364,12 +366,14 @@ function generaPopUpStampaDinner() {
                     <span>+ EDU: <input type="number" value="2"></span>
                 </div>
                                 <div class="stats-row" style="font-size:0.85em; margin-top:-4px;">
-                    ${lab2 > 0
-                        ? `<span>LAB: <input type="number" value="${lab2}" style="font-size:1.1em; width:55px;"></span>`
-                        : ''}
+                    
                     ${diete2 > 0
-                        ? `<span>DIETE 🥑: <input type="number" value="${diete2}" style="font-size:1.1em; width:55px;"></span>`
+                        ? `<span>ESCL DIETE 🥑: <input type="number" value="${diete2}" style="font-size:1.1em; width:55px;"></span>`
                         : ''}
+                    ${lab2 > 0
+                        ? `<span>ESCL LAB: <input type="number" value="${lab2}" style="font-size:1.1em; width:55px;"></span>`
+                        : ''}
+                    
                 </div>
                 <div class="label-sezione">Esclusi</div>
                 ${buildGrigliaNomi(n2, { mostraNota: true, mostraClasse: true, mostraOrario: true, mostraDieta: true })}
