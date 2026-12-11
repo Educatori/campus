@@ -32,29 +32,39 @@
         });
     }
 
-    function gestisciDropdownModuli(el) {
-        // Il toggle del dropdown: Enter/Space apre, Esc chiude
-        if (el.classList.contains('dropdown-toggle')) {
-            const wrapper = el.closest('.dropdown-moduli');
-            if (!wrapper) return;
+        function gestisciDropdownModuli(el) {
+        if (!el.classList.contains('dropdown-toggle')) return;
 
-            el.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
-                    e.preventDefault();
-                    wrapper.classList.toggle('open');
-                }
-                if (e.key === 'Escape') {
-                    wrapper.classList.remove('open');
-                }
-            });
+        const wrapper = el.closest('.dropdown-moduli');
+        if (!wrapper) return;
 
-            // Chiude se il focus esce dal wrapper
-            wrapper.addEventListener('focusout', (e) => {
-                if (!wrapper.contains(e.relatedTarget)) {
-                    wrapper.classList.remove('open');
-                }
-            });
-        }
+        // ── ARIA: stato iniziale ──
+        el.setAttribute('aria-haspopup', 'true');
+        el.setAttribute('aria-expanded', wrapper.classList.contains('open') ? 'true' : 'false');
+
+        // ── Idempotenza: evita listener duplicati se chiamata 2 volte ──
+        if (el.dataset.a11yBound === '1') return;
+        el.dataset.a11yBound = '1';
+
+        el.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+                e.preventDefault();
+                wrapper.classList.toggle('open');
+                el.setAttribute('aria-expanded',
+                    wrapper.classList.contains('open') ? 'true' : 'false');
+            }
+            if (e.key === 'Escape') {
+                wrapper.classList.remove('open');
+                el.setAttribute('aria-expanded', 'false');
+            }
+        });
+
+        wrapper.addEventListener('focusout', (e) => {
+            if (!wrapper.contains(e.relatedTarget)) {
+                wrapper.classList.remove('open');
+                el.setAttribute('aria-expanded', 'false');
+            }
+        });
     }
 
     function applicaA11y() {
