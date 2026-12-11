@@ -207,7 +207,7 @@
 <script src="js/dati/cognomi-auto.js"></script>
 
 <script>
-
+  
   /* Orologio header */
 (function aggiornaOrologio(){
     var el = document.getElementById('digitalClock');
@@ -807,12 +807,15 @@ async function avviaOnline(){
     return;
   }
 
-  var { auth, db, ref, get, set, onValue,
-        signInWithEmailAndPassword, signOut, onAuthStateChanged } = firebaseMod;
+  var { auth, db, ref, get, set, update, onValue,
+      signInWithEmailAndPassword, signOut, onAuthStateChanged } = firebaseMod;
 
-  // Esponi a window per debug e per i listener
-  window.db = db; window.ref = ref; window.get = get;
-  window.set = set; window.onValue = onValue;
+window.db     = db;
+window.ref    = ref;
+window.get    = get;
+window.set    = set;
+window.update = update; 
+window.onValue = onValue;
 
   /* ─── Login / Logout ─── */
   window.effettuaLogin = async function(){
