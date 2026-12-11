@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Campus Hub — Cruscotto Operativo</title>
 <link rel="stylesheet" href="css/campus_hub.css">
- <!-- ===== FAVICON ===== -->
+<!-- ===== FAVICON ===== -->
 <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
 <link rel="icon" href="favicon.ico" sizes="any" type="image/x-icon">
 <link rel="apple-touch-icon" href="icon-192.png">
 
 <!-- AMBIENTE: deve essere il PRIMO script. -->
 <script src="js/ambiente.js"></script>
-  <script>
+<script>
   // ── Pulizia: deregistra eventuali service worker precedenti ──
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.getRegistrations().then(registrations => {
@@ -21,14 +21,13 @@
         console.log('🗑️ Service worker deregistrato:', reg.scope);
       });
     });
-    // Svuota anche le cache lasciate dal vecchio SW
     if ('caches' in window) {
       caches.keys().then(keys => keys.forEach(k => caches.delete(k)));
     }
   }
-</script>  
+</script>
 </head>
-    
+
 <body>
 
 <!-- ============================================================
@@ -44,8 +43,7 @@
         <div id="loginError" class="error" role="alert"></div>
     </div>
 </div>
-    
-    
+
 <!-- ============================================================
      CONTENUTO APP
      ============================================================ -->
@@ -54,7 +52,6 @@
 <div class="container">
 
     <!-- ── HEADER ─────────────────────────────────────────── -->
-        
     <header>
         <div class="header-brand">
             <h1><a href="index.html">Campus hub</a></h1>
@@ -63,18 +60,18 @@
 
         <div id="digitalClock">15:55:38</div>
 
-       <div class="header-actions">
-    <a id="linkStorico" href="storico.html" target="_blank" rel="noopener"
-       title="Consulta lo storico giornaliero"
-       class="btn-app btn-app-more">
-        📊 Storico
-    </a>
-    <div id="connection-status" class="status-badge connected"
-     role="status" aria-live="polite">🟢 Caricamento…</div>
-    <button type="button" id="btnLogout" class="btn-app btn-app-danger" title="Esci" aria-label="Esci dall'account">
-        ❌ ESCI
-    </button>
-</div>
+        <div class="header-actions">
+            <a id="linkStorico" href="storico.html" target="_blank" rel="noopener"
+               title="Consulta lo storico giornaliero"
+               class="btn-app btn-app-more">
+                📊 Storico
+            </a>
+            <div id="connection-status" class="status-badge connected"
+                 role="status" aria-live="polite">🟢 Caricamento…</div>
+            <button type="button" id="btnLogout" class="btn-app btn-app-danger" title="Esci" aria-label="Esci dall'account">
+                ❌ ESCI
+            </button>
+        </div>
     </header>
 
     <!-- ── BADGE SIMULAZIONE (nascosto di default) ─────────── -->
@@ -93,15 +90,13 @@
         </div>
     </div>
 
-   
-
     <!-- ── TOOLBAR ────────────────────────────────────────── -->
     <div class="toolbar">
 
         <!-- Gruppo 1: MODULI + GESTIONE -->
         <div class="toolbar-group">
             <div class="dropdown-moduli">
-                 <div class="day-box dropdown-toggle" style="background:#ecb3ec;" tabindex="0">
+                <div class="day-box dropdown-toggle" style="background:#ecb3ec;" tabindex="0">
                     📋 ▾ MODULI ▾
                 </div>
                 <div class="dropdown-content">
@@ -109,7 +104,7 @@
                     <a onclick="generaPopUpStampaTransfer(); return false;">TRANSFER LUNCH</a>
                     <a onclick="generaPopUpStampaUscite(); return false;">USCITA LIBERA</a>
                     <a onclick="generaPopUpStampaPresDin(); return false;">APPELLO DINNER</a>
-                    <a onclick="generaPopUpStampaRooming(); return false;">ROOMING LIST</a>                     
+                    <a onclick="generaPopUpStampaRooming(); return false;">ROOMING LIST</a>
                     <a onclick="generaPopUpStampaSchedaRitardi(); return false;">RITARDI MATTINO</a>
                 </div>
             </div>
@@ -161,28 +156,28 @@
             </div>
         </div>
 
-<!-- Categoria FILTRI -->
-<div class="azioni-categoria filtri">
-    <div class="azioni-cat-label">FILTRI</div>
-    <div class="azioni-cat-row">
-    <div class="day-box" onclick="setTurno(1, event)">1° T</div>
-    <div class="day-box" onclick="setTurno(2, event)">2° T</div>
-    <div class="day-box" onclick="filtraAssenti(event)">ASSENTI</div>
-    <div class="day-box" onclick="filtraNoCena(event)" id="ceneBox"> 
-    CENE <span class="late-count" id="ceneLateCount" style="display:none;">0</span></div>
-<div class="day-box" onclick="mostraTutti(event)">TUTTI</div>
-    </div>
-</div>
+        <!-- Categoria FILTRI -->
+        <div class="azioni-categoria filtri">
+            <div class="azioni-cat-label">FILTRI</div>
+            <div class="azioni-cat-row">
+                <div class="day-box" onclick="setTurno(1, event)">1° T</div>
+                <div class="day-box" onclick="setTurno(2, event)">2° T</div>
+                <div class="day-box" onclick="filtraAssenti(event)">ASSENTI</div>
+                <div class="day-box" onclick="filtraNoCena(event)" id="ceneBox">
+                    CENE <span class="late-count" id="ceneLateCount" style="display:none;">0</span></div>
+                <div class="day-box" onclick="mostraTutti(event)">TUTTI</div>
+            </div>
+        </div>
 
-<!-- Categoria VISTA -->
-<div class="azioni-categoria vista">
-    <div class="azioni-cat-label">VISTA</div>
-    <div class="azioni-cat-row">
-        <div class="day-box" id="btnOrdineAlfabetico"
-             onclick="toggleOrdineLista()">Room/A-Z</div>
+        <!-- Categoria VISTA -->
+        <div class="azioni-categoria vista">
+            <div class="azioni-cat-label">VISTA</div>
+            <div class="azioni-cat-row">
+                <div class="day-box" id="btnOrdineAlfabetico"
+                     onclick="toggleOrdineLista()">Room/A-Z</div>
+            </div>
+        </div>
     </div>
-</div>
-</div>
 
     <!-- ── LEGENDA ────────────────────────────────────────── -->
     <div class="legenda">
@@ -203,269 +198,250 @@
      SIDE PANEL — Gestione Permessi
      ============================================================ -->
 <div id="sidePanel">
-
     <div id="sidePanelOverlay"></div>
 
-<div id="sidePanelContent">
+    <div id="sidePanelContent">
+        <div class="side-panel-header">
+            <div style="flex:1; min-width:0;">
+                <h3 style="border:none;padding:0;margin:0;">GESTIONE</h3>
 
-    <div class="side-panel-header">
-    <div style="flex:1; min-width:0;">
-        <h3 style="border:none;padding:0;margin:0;">GESTIONE</h3>
+                <!-- ── PALLINI DI NAVIGAZIONE RAPIDA ── -->
+                <div id="panelQuickNav" role="navigation"
+                     aria-label="Navigazione rapida sezioni pannello"
+                     style="display:flex; gap:10px; margin-top:12px; align-items:center;">
 
-        <!-- ── PALLINI DI NAVIGAZIONE RAPIDA ── -->
-        <div id="panelQuickNav" role="navigation"
-             aria-label="Navigazione rapida sezioni pannello"
-             style="display:flex; gap:10px; margin-top:12px; align-items:center;">
+                    <button type="button" class="nav-dot"
+                            onclick="vaiASezione('boxProgrammate')"
+                            title="Vai ad Assenze"
+                            aria-label="Vai alla sezione Assenze"
+                            style="width:32px;height:32px;border-radius:50%;
+                                   border:2px solid #27ae60;background:#e8f5e9;
+                                   cursor:pointer;padding:0;
+                                   display:flex;align-items:center;justify-content:center;
+                                   font-size:16px;line-height:1;
+                                   box-shadow:0 1px 3px rgba(0,0,0,.15);">
+                        🗓️
+                    </button>
 
-            <!-- Assenze -->
-            <button type="button" class="nav-dot"
-                    onclick="vaiASezione('boxProgrammate')"
-                    title="Vai ad Assenze"
-                    aria-label="Vai alla sezione Assenze"
-                    style="width:32px;height:32px;border-radius:50%;
-                           border:2px solid #27ae60;background:#e8f5e9;
-                           cursor:pointer;padding:0;
-                           display:flex;align-items:center;justify-content:center;
-                           font-size:16px;line-height:1;
-                           box-shadow:0 1px 3px rgba(0,0,0,.15);">
-                🗓️
+                    <button type="button" class="nav-dot"
+                            onclick="vaiASezione('boxPermessiPermanenti')"
+                            title="Vai a Permessi Permanenti"
+                            aria-label="Vai alla sezione Permessi Permanenti"
+                            style="width:32px;height:32px;border-radius:50%;
+                                   border:2px solid #3498db;background:#e3f2fd;
+                                   cursor:pointer;padding:0;
+                                   display:flex;align-items:center;justify-content:center;
+                                   font-size:16px;line-height:1;
+                                   box-shadow:0 1px 3px rgba(0,0,0,.15);">
+                        🔒
+                    </button>
+
+                    <button type="button" class="nav-dot"
+                            onclick="vaiASezione('boxOverrideTurni')"
+                            title="Vai a Override Turno Cena"
+                            aria-label="Vai alla sezione Override Turno Cena"
+                            style="width:32px;height:32px;border-radius:50%;
+                                   border:2px solid #f39c12;background:#fff3e0;
+                                   cursor:pointer;padding:0;
+                                   display:flex;align-items:center;justify-content:center;
+                                   font-size:16px;line-height:1;
+                                   box-shadow:0 1px 3px rgba(0,0,0,.15);">
+                        🍽
+                    </button>
+                </div>
+            </div>
+
+            <button class="side-panel-close" onclick="togglePanel()" title="Chiudi"
+                    aria-label="Chiudi pannello gestione permessi"
+                    style="width:44px;height:44px;font-size:1.9rem;display:flex;
+                           align-items:center;justify-content:center;border-radius:10px;
+                           background:transparent;border:none;cursor:pointer;
+                           color:var(--text-2);line-height:1;">&times;</button>
+        </div>
+
+        <!-- ── LISTA ASSENZE (details) ── -->
+        <details id="boxProgrammate" open>
+            <summary style="cursor:pointer;font-size:1rem;font-weight:700;
+                            color:var(--text);padding:6px 0;user-select:none;
+                            display:list-item; list-style-position: inside;
+                            marker: var(--accent);">
+                <span style="display:inline-flex; justify-content:space-between;
+                             align-items:center; width: calc(100% - 20px);
+                             vertical-align: middle; margin-left: 6px;">
+                    <span>🗓️ Assenze Programmate</span>
+                    <button onclick="event.preventDefault(); pulisciAssenzeScadute()"
+                            title="Rimuovi definitivamente i periodi già terminati"
+                            style="background:#f3f4f6;color:#374151;border:1px solid #d1d5db;
+                                   padding:4px 10px;border-radius:6px;cursor:pointer;
+                                   font-family:var(--font);font-size:0.72rem;font-weight:700;">
+                        ❎
+                    </button>
+                </span>
+            </summary>
+
+            <div id="listaAssenze" style="margin-bottom:10px; margin-top:10px;"></div>
+
+            <button type="button" id="btnApriAggiungi" class="btn-add-assenza-toggle"
+                    onclick="toggleBoxAggiungi()"
+                    style="margin-top:4px; margin-bottom:8px;">
+                Aggiungi
             </button>
 
-            <!-- Permessi Permanenti -->
-            <button type="button" class="nav-dot"
-                    onclick="vaiASezione('boxPermessiPermanenti')"
-                    title="Vai a Permessi Permanenti"
-                    aria-label="Vai alla sezione Permessi Permanenti"
-                    style="width:32px;height:32px;border-radius:50%;
-                           border:2px solid #3498db;background:#e3f2fd;
-                           cursor:pointer;padding:0;
-                           display:flex;align-items:center;justify-content:center;
-                           font-size:16px;line-height:1;
-                           box-shadow:0 1px 3px rgba(0,0,0,.15);">
-                🔒
-            </button>
+            <div id="boxAggiungiAssenza" style="display:none; margin-top:12px;">
+                <div style="font-size:0.75rem;color:var(--text-2);font-style:italic; margin-bottom:8px;">
+                    Programma un'assenza per uno studente o per un'intera classe
+                </div>
 
-            <!-- Override Turno Cena -->
-            <button type="button" class="nav-dot"
-                    onclick="vaiASezione('boxOverrideTurni')"
-                    title="Vai a Override Turno Cena"
-                    aria-label="Vai alla sezione Override Turno Cena"
-                    style="width:32px;height:32px;border-radius:50%;
-                           border:2px solid #f39c12;background:#fff3e0;
-                           cursor:pointer;padding:0;
-                           display:flex;align-items:center;justify-content:center;
-                           font-size:16px;line-height:1;
-                           box-shadow:0 1px 3px rgba(0,0,0,.15);">
-                🍽
-            </button>
-        </div>
-    </div>
+                <div style="position: relative; margin-bottom: 10px;">
+                    <input type="text" id="cercaStudente" placeholder="🔍 Cerca studente..."
+                           autocomplete="off" oninput="suggerisciStudenti(this.value)" onfocus="suggerisciStudenti(this.value)">
+                    <div id="listaSuggerimentiStudenti" style="display:none; position:absolute; top:100%; left:0; right:0;
+                                background:var(--surface); border:1px solid var(--border-2); border-radius:var(--radius);
+                                box-shadow:var(--shadow-lg); z-index:100; max-height:200px; overflow-y:auto; margin-top:4px;">
+                    </div>
+                    <input type="hidden" id="selectStudente" value="">
+                </div>
 
-    <button class="side-panel-close" onclick="togglePanel()" title="Chiudi"
-            aria-label="Chiudi pannello gestione permessi"
-            style="width:44px;height:44px;font-size:1.9rem;display:flex;
-                   align-items:center;justify-content:center;border-radius:10px;
-                   background:transparent;border:none;cursor:pointer;
-                   color:var(--text-2);line-height:1;">&times;</button>
-</div>
+                <select id="selectClasse" style="margin-bottom:10px;">
+                    <option value="">-- Seleziona Classe --</option>
+                </select>
 
-    <!-- ── LISTA ASSENZE (details) ── -->
-    <details id="boxProgrammate" open>
-        <summary style="cursor:pointer;font-size:1rem;font-weight:700;
-                        color:var(--text);padding:6px 0;user-select:none;
-                        display:list-item; list-style-position: inside;
-                        marker: var(--accent);">
-            <span style="display:inline-flex; justify-content:space-between;
-                         align-items:center; width: calc(100% - 20px);
-                         vertical-align: middle; margin-left: 6px;">
-                <span>🗓️ Assenze Programmate</span>
-                <button onclick="event.preventDefault(); pulisciAssenzeScadute()"
-                        title="Rimuovi definitivamente i periodi già terminati"
-                        style="background:#f3f4f6;color:#374151;border:1px solid #d1d5db;
-                               padding:4px 10px;border-radius:6px;cursor:pointer;
-                               font-family:var(--font);font-size:0.72rem;font-weight:700;">
-                    ❎
-                </button>
-            </span>
-        </summary>
+                <div style="display:flex; gap:8px; margin-bottom:10px;">
+                    <div style="flex:1;">
+                        <label style="font-size:0.7rem; color:var(--text-muted); margin-bottom:4px; display:block;">Dal</label>
+                        <input type="date" id="dataDal" style="width:100%;">
+                    </div>
+                    <div style="flex:1;">
+                        <label style="font-size:0.7rem; color:var(--text-muted); margin-bottom:4px; display:block;">Al</label>
+                        <input type="date" id="dataAl" style="width:100%;">
+                    </div>
+                </div>
 
-        <!-- Lista assenze attive -->
-        <div id="listaAssenze" style="margin-bottom:10px; margin-top:10px;"></div>
+                <button class="btn-add-assenza btn-green" onclick="aggiungiAssenza()">Conferma</button>
+            </div>
+        </details>
 
-        <!-- Tasto Aggiungi: sotto la lista, sopra la scritta "Nessuna assenza..."
-             quando la lista è vuota -->
-        <button type="button" id="btnApriAggiungi" class="btn-add-assenza-toggle"
-                onclick="toggleBoxAggiungi()"
-                style="margin-top:4px; margin-bottom:8px;">
-            Aggiungi
-        </button>
+        <!-- ── PERMESSI PERMANENTI (details) ── -->
+        <details id="boxPermessiPermanenti">
+            <summary style="cursor:pointer;font-size:1rem;font-weight:700;
+                            color:var(--text);padding:6px 0;user-select:none;">
+                🔒 Permessi Permanenti
+            </summary>
+            <div style="font-size:0.75rem;color:var(--text-2);
+                        margin:6px 0 10px 0;font-style:italic;">
+                Gestire da questo pannello
+            </div>
+            <div id="listaPermessiContent"></div>
+        </details>
 
-        <!-- Sotto-pannello di inserimento (nascosto di default) -->
-        <div id="boxAggiungiAssenza" style="display:none; margin-top:12px;">
-    <div style="font-size:0.75rem;color:var(--text-2);font-style:italic; margin-bottom:8px;">
-        Programma un'assenza per uno studente o per un'intera classe
-    </div>
+        <!-- ── OVERRIDE TURNI CENA (details) ── -->
+        <details id="boxOverrideTurni">
+            <summary style="cursor:pointer;font-size:1rem;font-weight:700;
+                            color:var(--text);padding:6px 0;user-select:none;">
+                🍽 Override Turno Cena
+            </summary>
+            <div style="font-size:0.75rem;color:var(--text-2);
+                        margin:6px 0 10px 0;font-style:italic;">
+                Forza il turno di cena per un singolo studente in un giorno specifico
+            </div>
 
-    <!-- Autocomplete Studente -->
-    <div style="position: relative; margin-bottom: 10px;">
-        <input type="text" id="cercaStudente" placeholder="🔍 Cerca studente..." 
-               autocomplete="off" oninput="suggerisciStudenti(this.value)" onfocus="suggerisciStudenti(this.value)">
-        <!-- Lista suggerimenti -->
-        <div id="listaSuggerimentiStudenti" style="display:none; position:absolute; top:100%; left:0; right:0; 
-                    background:var(--surface); border:1px solid var(--border-2); border-radius:var(--radius); 
-                    box-shadow:var(--shadow-lg); z-index:100; max-height:200px; overflow-y:auto; margin-top:4px;">
-        </div>
-        <!-- Input hidden per memorizzare il cognome esatto selezionato -->
-        <input type="hidden" id="selectStudente" value="">
-    </div>
+            <!-- ⚠️ AVVISO: visibile solo offline -->
+            <div id="overrideAvvisoOffline" style="
+                        background:#fef3c7;border:1px solid #f59e0b;border-radius:var(--radius);
+                        padding:10px 12px;margin-bottom:12px;font-size:0.75rem;
+                        color:#92400e;line-height:1.5;align-items:flex-start;gap:8px;
+                        display:none;">
+                <span style="font-size:1.1rem;flex-shrink:0;line-height:1;">⚠️</span>
+                <span>
+                    <b>Valido solo online.</b><br>
+                    In modalità offline o demo locale il salvataggio non viene eseguito,
+                    ma è necessario modificare manualmente l'archivio.
+                </span>
+            </div>
 
-    <!-- Select Classe -->
-    <select id="selectClasse" style="margin-bottom:10px;">
-        <option value="">-- Seleziona Classe --</option>
-    </select>
+            <div style="position: relative; margin-bottom: 10px;">
+                <input type="text" id="overrideCercaStudente" placeholder="🔍 Cerca studente..."
+                       autocomplete="off" oninput="suggerisciStudentiOverride(this.value)">
+                <div id="overrideListaSuggerimenti" style="display:none; position:absolute; top:100%; left:0; right:0;
+                            background:var(--surface); border:1px solid var(--border-2); border-radius:var(--radius);
+                            box-shadow:var(--shadow-lg); z-index:100; max-height:150px; overflow-y:auto; margin-top:4px;">
+                </div>
+                <input type="hidden" id="overrideStudenteSelezionato" value="">
+            </div>
 
-    <div style="display:flex; gap:8px; margin-bottom:10px;">
-        <div style="flex:1;">
-            <label style="font-size:0.7rem; color:var(--text-muted); margin-bottom:4px; display:block;">Dal</label>
-            <input type="date" id="dataDal" style="width:100%;">
-        </div>
-        <div style="flex:1;">
-            <label style="font-size:0.7rem; color:var(--text-muted); margin-bottom:4px; display:block;">Al</label>
-            <input type="date" id="dataAl" style="width:100%;">
-        </div>
-    </div>
+            <div style="display:flex; gap:8px; margin-bottom:10px;">
+                <div style="flex:1;">
+                    <label style="font-size:0.7rem; color:var(--text-muted); margin-bottom:4px; display:block;">Giorno</label>
+                    <select id="overrideGiorno" style="width:100%;">
+                        <option value="1">Lunedì</option>
+                        <option value="2">Martedì</option>
+                        <option value="3">Mercoledì</option>
+                        <option value="4">Giovedì</option>
+                    </select>
+                </div>
+                <div style="flex:1;">
+                    <label style="font-size:0.7rem; color:var(--text-muted); margin-bottom:4px; display:block;">Turno</label>
+                    <select id="overrideTurno" style="width:100%;">
+                        <option value="1">1° Turno</option>
+                        <option value="2">2° Turno</option>
+                    </select>
+                </div>
+            </div>
 
-    <button class="btn-add-assenza btn-green" onclick="aggiungiAssenza()">Conferma</button>
-</div>
-    </details>
+            <button class="btn-add-assenza btn-green" onclick="salvaOverrideTurno()">Salva Override</button>
+            <button class="btn-add-assenza" style="background:var(--surface-2);color:var(--text-2);margin-top:6px;"
+                    onclick="rimuoviOverrideTurno()">Rimuovi Override</button>
 
-    <!-- ── PERMESSI PERMANENTI (details) ── -->
-    <details id="boxPermessiPermanenti">
-        <summary style="cursor:pointer;font-size:1rem;font-weight:700;
-                        color:var(--text);padding:6px 0;user-select:none;">
-            🔒 Permessi Permanenti
-        </summary>
-        <div style="font-size:0.75rem;color:var(--text-2);
-                    margin:6px 0 10px 0;font-style:italic;">
-            Gestire da questo pannello
-        </div>
-        <div id="listaPermessiContent"></div>
-    </details>
+            <div style="margin-top:16px;">
+                <div style="font-size:0.75rem;font-weight:700;color:var(--text-2);
+                            text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px;">
+                    Override attivi
+                </div>
+                <div id="listaOverrideAttivi" style="
+                    max-height:220px; overflow-y:auto;
+                    border:1px solid var(--border); border-radius:var(--radius);
+                    background:var(--surface-2);
+                ">
+                </div>
+            </div>
+        </details>
 
-    <!-- ── OVERRIDE TURNI CENA (details) ── -->
-<details id="boxOverrideTurni">
-    <summary style="cursor:pointer;font-size:1rem;font-weight:700;
-                    color:var(--text);padding:6px 0;user-select:none;">
-        🍽 Override Turno Cena
-    </summary>
-    <div style="font-size:0.75rem;color:var(--text-2);
-                margin:6px 0 10px 0;font-style:italic;">
-        Forza il turno di cena per un singolo studente in un giorno specifico
-    </div>
+    </div><!-- /sidePanelContent -->
 
-    <!-- ⚠️ AVVISO: visibile solo offline -->
-<div id="overrideAvvisoOffline" style="
-            background:#fef3c7;border:1px solid #f59e0b;border-radius:var(--radius);
-            padding:10px 12px;margin-bottom:12px;font-size:0.75rem;
-            color:#92400e;line-height:1.5;align-items:flex-start;gap:8px;
-            display:none;">
-    <span style="font-size:1.1rem;flex-shrink:0;line-height:1;">⚠️</span>
-    <span>
-        <b>Valido solo online.</b><br>
-        In modalità offline o demo locale il salvataggio non viene eseguito,
-        ma è necessario modificare manualmente l'archivio.
-    </span>
-</div>
-
-    <!-- Autocomplete studente -->
-    <div style="position: relative; margin-bottom: 10px;">
-        <input type="text" id="overrideCercaStudente" placeholder="🔍 Cerca studente..."
-               autocomplete="off" oninput="suggerisciStudentiOverride(this.value)">
-        <div id="overrideListaSuggerimenti" style="display:none; position:absolute; top:100%; left:0; right:0;
-                    background:var(--surface); border:1px solid var(--border-2); border-radius:var(--radius);
-                    box-shadow:var(--shadow-lg); z-index:100; max-height:150px; overflow-y:auto; margin-top:4px;">
-        </div>
-        <input type="hidden" id="overrideStudenteSelezionato" value="">
-    </div>
-
-    <!-- Giorno e turno -->
-    <div style="display:flex; gap:8px; margin-bottom:10px;">
-        <div style="flex:1;">
-            <label style="font-size:0.7rem; color:var(--text-muted); margin-bottom:4px; display:block;">Giorno</label>
-            <select id="overrideGiorno" style="width:100%;">
-                <option value="1">Lunedì</option>
-                <option value="2">Martedì</option>
-                <option value="3">Mercoledì</option>
-                <option value="4">Giovedì</option>
-            </select>
-        </div>
-        <div style="flex:1;">
-            <label style="font-size:0.7rem; color:var(--text-muted); margin-bottom:4px; display:block;">Turno</label>
-            <select id="overrideTurno" style="width:100%;">
-                <option value="1">1° Turno</option>
-                <option value="2">2° Turno</option>
-            </select>
-        </div>
-    </div>
-
-    <button class="btn-add-assenza btn-green" onclick="salvaOverrideTurno()">Salva Override</button>
-    <button class="btn-add-assenza" style="background:var(--surface-2);color:var(--text-2);margin-top:6px;"
-            onclick="rimuoviOverrideTurno()">Rimuovi Override</button>
-
-    <!-- Lista override attivi -->
-    <div style="margin-top:16px;">
-        <div style="font-size:0.75rem;font-weight:700;color:var(--text-2);
-                    text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px;">
-            Override attivi
-        </div>
-        <div id="listaOverrideAttivi" style="
-            max-height:220px; overflow-y:auto;
-            border:1px solid var(--border); border-radius:var(--radius);
-            background:var(--surface-2);
-        ">
-        </div>
-    </div>
-</details>
-    
-</div>
-    
     <style>
-        /* Header del pannello sempre visibile durante lo scroll */
-/* Header del pannello sempre visibile durante lo scroll */
-#sidePanelContent .side-panel-header {
-    position: sticky;
-    top: 0;
-    z-index: 20;
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
-    padding-bottom: 8px;
-    margin-bottom: 4px;
-}
+        #sidePanelContent .side-panel-header {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 8px;
+            margin-bottom: 4px;
+        }
 
-/* Le sezioni target non devono finire sotto l'header sticky:
-   scroll-margin-top = altezza header + piccolo gap (gestita via JS) */
-#boxProgrammate,
-#boxPermessiPermanenti,
-#boxOverrideTurni {
-    scroll-margin-top: var(--panel-header-h, 96px);
-}
-    #panelQuickNav .nav-dot {
-        transition: transform .15s ease, box-shadow .15s ease;
-    }
-    #panelQuickNav .nav-dot:hover {
-        transform: translateY(-2px) scale(1.08);
-        box-shadow: 0 4px 10px rgba(0,0,0,.22);
-    }
-    #panelQuickNav .nav-dot:active {
-        transform: translateY(0) scale(0.96);
-    }
-    #panelQuickNav .nav-dot:focus-visible {
-        outline: 2px solid #111;
-        outline-offset: 3px;
-    }
-</style>
-    
-</div>
+        #boxProgrammate,
+        #boxPermessiPermanenti,
+        #boxOverrideTurni {
+            scroll-margin-top: var(--panel-header-h, 96px);
+        }
+
+        #panelQuickNav .nav-dot {
+            transition: transform .15s ease, box-shadow .15s ease;
+        }
+        #panelQuickNav .nav-dot:hover {
+            transform: translateY(-2px) scale(1.08);
+            box-shadow: 0 4px 10px rgba(0,0,0,.22);
+        }
+        #panelQuickNav .nav-dot:active {
+            transform: translateY(0) scale(0.96);
+        }
+        #panelQuickNav .nav-dot:focus-visible {
+            outline: 2px solid #111;
+            outline-offset: 3px;
+        }
+    </style>
+
+</div><!-- /#sidePanel -->
 
 </div><!-- /#appContent -->
 
@@ -474,7 +450,7 @@
      ============================================================ -->
 
 <!-- dati condivisi (devono precedere ogni consumatore) -->
-<script src="js/dati/cognomi-dieta.js"></script>    
+<script src="js/dati/cognomi-dieta.js"></script>
 <script src="js/dati/cognomi-auto.js"></script>
 <script src="js/dati/note-classi.js"></script>
 <script src="js/dati/esclusioni-bus.js"></script>
@@ -486,7 +462,7 @@
 <!-- core -->
 <script src="js/core/stato.js"></script>
 <script src="js/core/config-static.js"></script>
-<script src="js/core/a11y.js"></script>        
+<script src="js/core/a11y.js"></script>
 <script src="js/core/turni.js"></script>
 <script src="js/core/pp.js"></script>
 <script src="js/core/filtri.js"></script>
@@ -525,7 +501,7 @@ console.log(`🎨 Body class: mode-${window.APP_MODE}`);
 function avviaOffline() {
     console.log('📴 Bootstrap OFFLINE');
 
-        // ── RIPRISTINO SNAPSHOT DEL GIORNO ──
+    // ── RIPRISTINO SNAPSHOT DEL GIORNO ──
     // Se c'è uno snapshot di OGGI in localStorage, usalo al posto
     // di offline/*.js. Così, se manca la rete dopo le 11:00,
     // ritrovi esattamente lo stato caricato stamattina da Firebase.
@@ -566,7 +542,7 @@ function avviaOffline() {
     } catch (e) {
         console.error('❌ Errore ripristino snapshot:', e);
     }
-    
+
     const NOTE_KEY = 'convitto_note_locali';
 
     window.salvaNoteFirebase = (testo) => {
@@ -599,9 +575,7 @@ function avviaOffline() {
         badge.classList.add('disconnected');
     }
 
-    
-    
-        window.studenticonvittori = window.filtraConvittori(window.tuttiStudenti || []);
+    window.studenticonvittori = window.filtraConvittori(window.tuttiStudenti || []);
     console.log(`🏠 Convittori DEMO: ${window.studenticonvittori.length}`);
 
     try {
@@ -700,161 +674,86 @@ async function avviaOnline() {
         await update(ref(db, 'permessi_pp'), permessi);
     };
 
+    /* ── FIX 1.1 — Salvataggio assenze programmate: NON cancellare se vuoto ── */
     window.salvaAssenzeProgrammateFirebase = async function (dati) {
         try {
-            const daScrivere = (dati && Object.keys(dati).length > 0) ? dati : null;
-            await set(ref(db, 'assenzeProgrammate'), daScrivere);
-        } catch (err) { console.error('❌ Errore salvataggio assenze programmate:', err); }
+            // Se il client non ha dati, NON cancellare il nodo remoto.
+            // La cancellazione esplicita va fatta con un'azione dedicata
+            // (es. reset condiviso), non come effetto collaterale di un salvataggio.
+            if (!dati || typeof dati !== 'object' || Object.keys(dati).length === 0) {
+                console.warn('⚠️ Salvataggio assenze: dati vuoti, nodo remoto NON toccato');
+                return;
+            }
+            await set(ref(db, 'assenzeProgrammate'), dati);
+            console.log(`☁️ Assenze programmate salvate: ${Object.keys(dati).length} studenti`);
+        } catch (err) {
+            console.error('❌ Errore salvataggio assenze programmate:', err);
+        }
     };
 
-    // ── Dichiarazioni singole (rimossi i duplicati) ──
-    let unsubAssProg = null;
+    // ── Stato della sessione ──
+    let unsubAssProg     = null;
     let appInizializzata = false;
-    let isAuthReady = false; // flag per il primo controllo
+    let isAuthReady      = false;
 
+    /* ── FIX 1.2 + 1.3 — Auth state: niente race condition, reset corretto ── */
     onAuthStateChanged(auth, async (user) => {
         const loginScreen = document.getElementById('loginScreen');
         const appContent  = document.getElementById('appContent');
         const errEl       = document.getElementById('loginError');
         const btn         = document.getElementById('loginBtn');
 
-        // ── 1. PRIMO CARICAMENTO: nascondi tutto e aspetta Firebase ──
+        // ── 1. PRIMO CARICAMENTO: aspetta il ripristino della sessione
         if (!isAuthReady) {
-            loginScreen.style.display = 'none';
-            appContent.style.display  = 'none';
-
-            // Dai tempo a Firebase di ripristinare la sessione salvata
-            setTimeout(async () => {
-                isAuthReady = true;
-
-                if (user) {
-                    // Sessione ripristinata: mostra l'app e inizializza
-                    loginScreen.style.display = 'none';
-                    appContent.style.display  = 'block';
-
-                    // Verifica autorizzazione
-                    const autorizzato = await isUtenteAutorizzato(user.uid);
-                    if (!autorizzato) {
-                        console.warn('⛔ Utente non autorizzato:', user.uid);
-                        if (errEl) errEl.textContent = "Utente non autorizzato. Contatta l'amministratore.";
-                        setTimeout(async () => {
-                            try { await signOut(auth); } catch (e) { console.error(e); }
-                            if (errEl) errEl.textContent = '';
-                            if (btn) { btn.disabled = false; btn.textContent = 'ACCEDI'; }
-                        }, 2000);
-                        return;
-                    }
-
-                    if (appInizializzata) return;
-                    appInizializzata = true;
-
-                    let dl;
-                    try {
-                        dl = await import('./js/data-loader.js');
-                    } catch (err) {
-                        console.error('❌ Impossibile caricare data-loader.js:', err);
-                        alert('Errore di connessione ai moduli. Ricarica la pagina.');
-                        return;
-                    }
-
-                    const badge = document.getElementById('connection-status');
-                    let datiCaricati = false;
-                    if (typeof dl.caricaDatiFirebase === 'function') {
-                        try { datiCaricati = await dl.caricaDatiFirebase(); }
-                        catch (err) { console.error('❌ Errore caricamento Firebase:', err); }
-                    }
-
-                    if (!datiCaricati) {
-                        window.studenticonvittori = window.filtraConvittori(window.tuttiStudenti || []);
-                        if (badge) {
-                            badge.textContent = '📴 Locale';
-                            badge.classList.remove('connected');
-                            badge.classList.add('disconnected');
-                        }
-                    } else if (badge) {
-                        badge.textContent = '🟢 Firebase';
-                        badge.classList.add('connected');
-                        badge.classList.remove('disconnected');
-                    }
-
-                    try {
-                        if (typeof init                 === 'function') init();
-                        if (typeof caricaDatiLocale     === 'function') caricaDatiLocale();
-                        if (typeof popolaListaPermessi  === 'function') popolaListaPermessi();
-                        if (typeof renderListaAssenze   === 'function') renderListaAssenze();
-                        if (typeof popolaSelectStudenti === 'function') popolaSelectStudenti();
-                        if (typeof popolaSelectClassi   === 'function') popolaSelectClassi();
-                    } catch (e) { console.error('❌ Errore inizializzazione:', e); }
-
-                    try {
-                        if (typeof dl.attivaNoteCondivise === 'function') dl.attivaNoteCondivise();
-                        else if (typeof window.attivaNoteCondivise === 'function') window.attivaNoteCondivise();
-                    } catch (e) { console.error('❌ Errore note condivise:', e); }
-
-                    try {
-                        if (typeof dl.attivaUltimoAggiornamento === 'function') dl.attivaUltimoAggiornamento();
-                        else if (typeof window.attivaUltimoAggiornamento === 'function') window.attivaUltimoAggiornamento();
-                    } catch (e) { console.error('❌ Errore sync ultimo aggiornamento:', e); }
-
-                    // Listener assenze programmate
-                    if (unsubAssProg) { unsubAssProg(); unsubAssProg = null; }
-                    let lastAssProgHash = '';
-                    unsubAssProg = onValue(ref(db, 'assenzeProgrammate'), (snap) => {
-                        const val = snap.val() || {};
-                        const hash = JSON.stringify(val);
-                        if (hash === lastAssProgHash) return;
-                        lastAssProgHash = hash;
-                        if (typeof window.setAssenzeProgrammateFromRemote === 'function') {
-                            window.setAssenzeProgrammateFromRemote(val);
-                        }
-                    });
-                } else {
-                    // Nessuna sessione: mostra login
-                    loginScreen.style.display = 'flex';
-                    appContent.style.display  = 'none';
-                    if (btn) { btn.disabled = false; btn.textContent = 'ACCEDI'; }
-                    if (errEl) errEl.textContent = '';
-                }
-            }, 500);
-            return;
+            isAuthReady = true;
+            await new Promise(r => setTimeout(r, 400));
         }
 
-        // ── 2. CAMBIAMENTI SUCCESSIVI (login/logout manuale) ──
+        // ── 2. NESSUN UTENTE: mostra login e resetta lo stato
         if (!user) {
             loginScreen.style.display = 'flex';
             appContent.style.display  = 'none';
-            if (btn) { btn.disabled = false; btn.textContent = 'ACCEDI'; }
+            if (btn)   { btn.disabled = false; btn.textContent = 'ACCEDI'; }
+            if (errEl) errEl.textContent = '';
+
             appInizializzata = false;
             if (unsubAssProg) { unsubAssProg(); unsubAssProg = null; }
             return;
         }
 
-        // Utente loggato manualmente dopo il primo caricamento
-        console.log('✅ Utente autenticato:', user.email);
-        loginScreen.style.display = 'flex';
-        appContent.style.display  = 'none';
-        if (errEl) errEl.textContent = 'Verifica autorizzazione…';
-        if (btn) { btn.disabled = true; btn.textContent = 'Attendere…'; }
+        // ── 3. UTENTE LOGGATO: verifica autorizzazione
+        loginScreen.style.display = 'none';
+        appContent.style.display  = 'block';
 
         const autorizzato = await isUtenteAutorizzato(user.uid);
         if (!autorizzato) {
             console.warn('⛔ Utente non autorizzato:', user.uid);
             if (errEl) errEl.textContent = "Utente non autorizzato. Contatta l'amministratore.";
+            loginScreen.style.display = 'flex';
+            appContent.style.display  = 'none';
             setTimeout(async () => {
                 try { await signOut(auth); } catch (e) { console.error(e); }
                 if (errEl) errEl.textContent = '';
-                if (btn) { btn.disabled = false; btn.textContent = 'ACCEDI'; }
+                if (btn)   { btn.disabled = false; btn.textContent = 'ACCEDI'; }
             }, 2000);
             return;
         }
 
+        // ── 4. INIZIALIZZAZIONE
+        console.log('✅ Utente autorizzato:', user.email);
         loginScreen.style.display = 'none';
         appContent.style.display  = 'block';
-        if (btn) { btn.disabled = false; btn.textContent = 'ACCEDI'; }
+        if (btn)   { btn.disabled = false; btn.textContent = 'ACCEDI'; }
         if (errEl) errEl.textContent = '';
 
-        if (appInizializzata) return;
-        appInizializzata = true;
+        // Se già inizializzata in questa sessione, evita di ricaricare
+        // da Firebase: ridisegna solo la UI (i listener sono ancora attivi).
+        if (appInizializzata) {
+            try {
+                if (typeof init === 'function') init();
+            } catch (e) { console.error('❌ Errore re-init:', e); }
+            return;
+        }
 
         let dl;
         try {
@@ -904,6 +803,7 @@ async function avviaOnline() {
             else if (typeof window.attivaUltimoAggiornamento === 'function') window.attivaUltimoAggiornamento();
         } catch (e) { console.error('❌ Errore sync ultimo aggiornamento:', e); }
 
+        // Listener assenze programmate (evita re-render se hash identico)
         if (unsubAssProg) { unsubAssProg(); unsubAssProg = null; }
         let lastAssProgHash = '';
         unsubAssProg = onValue(ref(db, 'assenzeProgrammate'), (snap) => {
@@ -915,6 +815,8 @@ async function avviaOnline() {
                 window.setAssenzeProgrammateFromRemote(val);
             }
         });
+
+        appInizializzata = true;
     });
 }
 
@@ -924,7 +826,8 @@ if (window.APP_MODE === 'offline') {
 } else if (window.APP_MODE === 'online') {
     avviaOnline().catch(err => console.error('❌ Bootstrap online:', err));
 }
- /* ── BADGE OFFLINE / ONLINE ── */
+
+/* ── BADGE OFFLINE / ONLINE ── */
 function aggiornaBadgeConnessione() {
     const badge = document.getElementById('connection-status');
     if (!badge) return;
@@ -955,9 +858,7 @@ function aggiornaBadgeConnessione() {
 window.addEventListener('online',  aggiornaBadgeConnessione);
 window.addEventListener('offline', aggiornaBadgeConnessione);
 document.addEventListener('DOMContentLoaded', aggiornaBadgeConnessione);
-    
 </script>
-
 
 </body>
 </html>
