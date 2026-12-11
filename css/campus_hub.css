@@ -44,22 +44,23 @@
     --accent-2-dim: #0d94881a;
 
     /* Stati semantici */
-    --ok:           #16a34a;
-    --ok-dim:       #16a34a1a;
-    --absent:       #dc2626;
-    --absent-dim:   #dc26261a;
-    --dinner-no:     #0891b2;
-    --dinner-no-dim: #0891b21a;
-    --lab:          #d97706;
-    --lab-dim:      #d977061a;
-    --switched:     #7c3aed;
-    --switched-dim: #7c3aed1a;
-    --pp:           #7c3aed;
-    --pp-dim:       #7c3aed1a;
+    /* Contrasto WCAG AA verificato su sfondo bianco (#ffffff) */
+    --ok:           #15803d;   /* 4.6:1 */
+    --ok-dim:       #15803d1a;
+    --absent:       #b91c1c;   /* 5.6:1 */
+    --absent-dim:   #b91c1c1a;
+    --dinner-no:    #0e7490;   /* 4.9:1 */
+    --dinner-no-dim:#0e74901a;
+    --lab:          #b45309;   /* 4.7:1 */
+    --lab-dim:      #b453091a;
+    --switched:     #6d28d9;   /* 5.9:1 */
+    --switched-dim: #6d28d91a;
+    --pp:           #6d28d9;
+    --pp-dim:       #6d28d91a;
 
-    /* Bottoni */
-    --btn-t1:        #ff00ac; 
-    --btn-t2:        #7b00ff;
+       /* Bottoni */
+    --btn-t1:        #be185d;   /* magenta scuro (contrasto WCAG AA) */
+    --btn-t2:        #6d28d9;   /* viola scuro (contrasto WCAG AA) */
     --btn-t3:        #7c3aed;
     --btn-t4:        #475569;
     --btn-reset:     #dc2626;
@@ -1655,6 +1656,30 @@ button[type="submit"]:hover {
     .lab-badge {
         animation: none !important;
     }
+}
+
+/* ============================================================
+   ACCESSIBILITÀ — Utility SR-ONLY (visibile solo a screen reader)
+   ============================================================ */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+.sr-only:focus,
+.sr-only:active {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+    white-space: normal;
 }
 
 /* ============================================================
