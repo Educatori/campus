@@ -140,8 +140,21 @@ function generaPopUpStampaConvitto() {
     const popup = window.open("", "_blank", "width=1200,height=800");
 
     const hookTestataTabella = `<tr>
-        <th>Room</th><th>Classe</th><th class="col-cognome">Cognome</th><th>Presente</th><th>Assente</th><th>Uscita</th><th>Ingresso</th><th>PP Uscita</th><th>PP Rientro</th><th>Dinner NO</th><th>Notte SI</th><th>Notte NO</th><th>Stand-by</th><th>7:30</th>
-    </tr>`;
+    <th scope="col">Room</th>
+    <th scope="col">Classe</th>
+    <th scope="col" class="col-cognome">Cognome</th>
+    <th scope="col">Presente</th>
+    <th scope="col">Assente</th>
+    <th scope="col">Uscita</th>
+    <th scope="col">Ingresso</th>
+    <th scope="col">PP Uscita</th>
+    <th scope="col">PP Rientro</th>
+    <th scope="col">Dinner NO</th>
+    <th scope="col">Notte SI</th>
+    <th scope="col">Notte NO</th>
+    <th scope="col">Stand-by</th>
+    <th scope="col">7:30</th>
+</tr>`;
 
     popup.document.write(`
     <html lang="it"><head><title>Riepilogo Convitto - ${dataStampa}</title><style>
