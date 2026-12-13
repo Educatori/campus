@@ -40,10 +40,12 @@
      * @returns {string}
      */
     function intestazioneColonne(colonne) {
-        return colonne.map(c =>
-            `<div class="h-cell ${c.classe}">${c.label}</div>`
-        ).join("");
-    }
+    // Nota: questi sono <div> in un layout flex, non <th>.
+    // Aggiungiamo role="columnheader" per screen reader.
+    return colonne.map(c =>
+        `<div class="h-cell ${c.classe}" role="columnheader">${c.label}</div>`
+    ).join("");
+}
 
     /**
      * Genera l'HTML di una riga studente per il bus.
