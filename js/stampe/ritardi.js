@@ -46,9 +46,9 @@ function generaPopUpStampaSchedaRitardi() {
     let headerLettere = "";
     let headerNumeri = "";
     giorniDaMostrare.forEach(({ numero, lettera }) => {
-        headerLettere += `<th class="h-day-letter">${lettera}</th>`;
-        headerNumeri  += `<th class="h-day-num">${numero}</th>`;
-    });
+    headerLettere += `<th class="h-day-letter" scope="col">${lettera}</th>`;
+    headerNumeri  += `<th class="h-day-num" scope="col">${numero}</th>`;
+});
 
     const righeStudenti = validi.map((s) => {
         const cognomeUpper = s.cognome.toUpperCase();
@@ -172,17 +172,17 @@ function generaPopUpStampaSchedaRitardi() {
             <div class="table-wrap">
                 <table>
                     <thead>
-                        <tr>
-                            <th class="h-class" rowspan="2">Classe</th>
-                            <th class="h-name"  rowspan="2">Cognome</th>
-                            <th class="h-room"  rowspan="2">Room</th>
-                            <th class="h-notes" rowspan="2">Note</th>
-                            ${headerLettere}
-                        </tr>
-                        <tr>
-                            ${headerNumeri}
-                        </tr>
-                    </thead>
+    <tr>
+        <th class="h-class" rowspan="2" scope="col">Classe</th>
+        <th class="h-name"  rowspan="2" scope="col">Cognome</th>
+        <th class="h-room"  rowspan="2" scope="col">Room</th>
+        <th class="h-notes" rowspan="2" scope="col">Note</th>
+        ${headerLettere}
+    </tr>
+    <tr>
+        ${headerNumeri}
+    </tr>
+</thead>
                     <tbody>
                         ${righeStudenti}
                     </tbody>
