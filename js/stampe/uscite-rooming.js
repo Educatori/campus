@@ -49,14 +49,14 @@ function generaPopUpStampaUscite() {
                     <div class="colonna">
                         <table>
                             <thead>
-                                <tr>
-                                    <th style="width: 25px;">Room</th>
-                                    <th style="width: 55px;">Classe</th>
-                                    <th style="width: 140px;">Cognome e Nome</th>
-                                    <th>Uscita</th>
-                                    <th>Rientro</th>
-                                </tr>
-                            </thead>
+    <tr>
+        <th scope="col" style="width: 25px;">Room</th>
+        <th scope="col" style="width: 55px;">Classe</th>
+        <th scope="col" style="width: 140px;">Cognome e Nome</th>
+        <th scope="col">Uscita</th>
+        <th scope="col">Rientro</th>
+    </tr>
+</thead>
                             <tbody>
                                 ${htmlDest}
                             </tbody>
