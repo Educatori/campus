@@ -292,12 +292,16 @@ function aggiornaInfoReset() {
 
 window.aggiornaInfoReset = aggiornaInfoReset;
 
+
 function cancellaNote() {
-    if (confirm("Vuoi cancellare definitivamente tutte le note per TUTTI gli utenti?")) {
+    var messaggio = window.APP_MODE === 'offline'
+        ? "Vuoi cancellare definitivamente le note su questo dispositivo?"
+        : "Vuoi cancellare definitivamente tutte le note per TUTTI gli utenti?";
+    if (confirm(messaggio)) {
         const noteInput = document.getElementById("dailyNotes");
         if (noteInput) {
             noteInput.value = "";
-            // Scrivi su Firebase → tutti gli utenti connessi lo vedranno
+            // Scrivi su Firebase (online) o localStorage (offline)
             if (typeof window.salvaNoteFirebase === 'function') {
                 Promise.resolve(window.salvaNoteFirebase(""))
                     .catch(err => console.error('❌ Errore cancellazione note:', err));

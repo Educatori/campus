@@ -1,6 +1,15 @@
 // js/core/config-static.js
 // Configurazione statica: caricata SEMPRE (online e offline).
 // NIENTE dati personali: solo tabelle classe→turno/lab e calendario.
+//
+// ⚠️ FORMATI DATA NEL PROGETTO:
+//   - config-static.js:  "DD/MM/YYYY"  → CALENDARIO_GRUPPI_DINNER["10/09/2026"]
+//   - storico.html:      "DD-MM-YYYY"  → dataKeyFirebase()
+//   - bus_pom/bus_tran:  "DD-MM-YYYY"  → dataKeyOggi()
+//   - campus_hub:        locale IT      → toLocaleDateString("it-IT")
+//   - Firebase:          "DD-MM-YYYY"   → nodo convitto/{data}
+//   - HTML input date:   "YYYY-MM-DD"   → value di <input type="date">
+// NON mischiare i formati! Se aggiungi una data, scegli quello giusto.
 
 window.PAROLE_ASSENZA = ["ass","assente","sosp","sospeso","sospesa","gita","trasferta","malattia"];
 window.PAROLE_NO_RIENTRO = ["n","no","non","nor","no r","no rientro","x"];
@@ -52,8 +61,62 @@ window.OVERRIDE_TURNI_DINNER = window.OVERRIDE_TURNI_DINNER || {};
  * Usato da: data-loader.js (§1, §3b), avviaOffline() in campus_hub.html.
  */
 window.filtraConvittori = function(studenti) {
-    return (studenti || []).filter(s => {
-        const n = parseInt(s.room, 10);
-        return !isNaN(n) && n >= 101 && n <= 221;
-    });
+    return (studenti || [])
+        .filter(s => {
+            if (!s || typeof s !== 'object') return false;
+            const n = parseInt(s.room, 10);
+            return !isNaN(n) && n >= 101 && n <= 221;
+        })
+        .map(s => {
+            // Normalizza room a stringa (per .localeCompare e altri usi)
+            if (typeof s.room !== 'string') s.room = String(s.room ?? '');
+            return s;
+        });
+};
+
+// ─────────────────────────────────────────────────────────────
+// UTILITY CONDIVISE (aggiunte Fase 3)
+// ─────────────────────────────────────────────────────────────
+
+/**
+ * Verifica se una room è "convittore" (101-221).
+ * Sostituisce la logica duplicata in: data-loader, bus_pom, bus_tran,
+ * bus.js, transfer.js, campus_hub.html.
+ */
+window.isConvittoreRoom = function(room) {
+    var n = parseInt(room, 10);
+    return !isNaN(n) && n >= 101 && n <= 221;
+};
+
+/**
+ * Camere speciali (educatori, foresteria M/F).
+ * Sostituisce i valori hardcoded in: convitto.js, uscite-rooming.js.
+ */
+window.CAMERE_SPECIALI = {
+    educatori:   "112",
+    foresteriaM: "124",
+    foresteriaF: "212"
+};
+
+/**
+ * Classi con evidenziazione speciale nelle stampe.
+ */
+window.CLASSI_EVIDENZIATE = {
+    "bus_quinte": ["5A", "5B"],  // bordo grigio per gruppi G1/G2
+    "bus_4c":     ["4C"],         // bordo tratteggiato
+    "ritardi_4c": ["4C"]          // bold in ritardi
+};
+
+/**
+ * Escape HTML per evitare XSS in innerHTML.
+ * Uso: element.innerHTML = `<b>${escapeHtml(s.cognome)}</b>`
+ */
+window.escapeHtml = function(s) {
+    if (s === null || s === undefined) return '';
+    return String(s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 };
