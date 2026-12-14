@@ -62,7 +62,7 @@
         .header-title { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 
         .app-header h1 {
-            font-size: 1.05rem;
+            font-size: 1.4rem;
             letter-spacing: 0.06em;
             text-transform: uppercase;
             background: linear-gradient(90deg, var(--accent), var(--accent-2));
@@ -632,7 +632,7 @@
                                 transition: background 0.2s;
                             ">Torna a Index</a>
                             
-                            <a href="roomlocale.html" style="
+                            <a href="offline/roomlocale.html" style="
                                 display:inline-block;
                                 padding:10px 20px;
                                 background:#2563eb;
@@ -698,9 +698,13 @@
     <div id="printTimestamp" class="print-timestamp"></div>
 
     <!-- MODALE AZIONE -->
-    <div id="actionModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalMessage">
+    <div id="actionModal" class="modal" role="dialog" aria-modal="true"
+         aria-labelledby="modalMessage" aria-describedby="modalDescription">
         <div class="modal-content">
             <p id="modalMessage">Scegli azione</p>
+            <p id="modalDescription" class="sr-only">
+                Premi Tab per navigare tra le opzioni. Invio per confermare, Esc per annullare.
+            </p>
             <div class="modal-buttons">
                 <button type="button" id="modalStandbyBtn"  class="modal-btn modal-btn-standby">❓ STAND-BY</button>
                 <button type="button" id="modalAssenteBtn"  class="modal-btn modal-btn-assente">❌ ASSENTE</button>
@@ -710,10 +714,14 @@
         </div>
     </div>
 
-    <!-- MODALE CONFERMA -->
-    <div id="confirmModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="confirmMessage">
+     <!-- MODALE CONFERMA -->
+    <div id="confirmModal" class="modal" role="dialog" aria-modal="true"
+         aria-labelledby="confirmMessage" aria-describedby="confirmDescription">
         <div class="modal-content">
             <p id="confirmMessage">Sei sicuro?</p>
+            <p id="confirmDescription" class="sr-only">
+                Premi Invio per confermare, Esc per annullare.
+            </p>
             <div class="modal-buttons">
                 <button type="button" id="confirmNoBtn"  class="modal-btn modal-btn-cancel">↪️ ANNULLA</button>
                 <button type="button" id="confirmYesBtn" class="modal-btn modal-btn-confirm">✔️ CONFERMA</button>
@@ -1112,10 +1120,12 @@ function closeConfirm(result) {
                 ${statusHtml}
             `;
 
-            // ← NUOVO: semantica pulsante + accessibilità tastiera
+           
             div.setAttribute('role', 'button');
             div.setAttribute('tabindex', '0');
-            div.dataset.studentId = id; 
+            div.dataset.studentId = id;
+            div.dataset.nomeCompleto = studente.cognome + ' ' + (studente.nome || '');
+            div.dataset.classe = studente.classe || '';
             
             const statoLabel = stato.assente    ? 'stand-by'
                              : stato.confermato ? 'assente'
@@ -1233,6 +1243,80 @@ function closeConfirm(result) {
     }
 }
 
+                /* ── AGGIORNAMENTO INCREMENTALE ──
+           Chiamato da onValue(assenze): aggiorna solo le card cambiate
+           senza ricostruire tutta la griglia. */
+        function aggiornaCardModificate() {
+            // Se la griglia non è ancora stata costruita, fai rebuild completo
+            if (!roomsGrid.children.length) {
+                generaGriglia();
+                return;
+            }
+
+            // ── 1. Aggiorna ogni card esistente ──
+            roomsGrid.querySelectorAll('.student-item[data-student-id]').forEach(function(card) {
+                const id = card.dataset.studentId;
+                const stato = assenzeData[id] || {};
+
+                // Classi di stato
+                card.classList.remove('stato-assente', 'stato-confermato', 'stato-attivita');
+                if (stato.assente)    card.classList.add('stato-assente');
+                if (stato.confermato) card.classList.add('stato-confermato');
+                if (stato.attivita)   card.classList.add('stato-attivita');
+
+                // Label di stato
+                let statusHtml = '';
+                if (stato.assente)    statusHtml = '<div class="student-status status-assente">❓ STAND-BY</div>';
+                if (stato.confermato) statusHtml = '<div class="student-status status-confermato">❌ ASSENTE</div>';
+                if (stato.attivita)   statusHtml = '<div class="student-status status-attivita">⚙️ ATTIVITÀ</div>';
+
+                // Rimuovi eventuale status precedente
+                const oldStatus = card.querySelector('.student-status');
+                if (oldStatus) oldStatus.remove();
+
+                // Aggiungi nuovo status se presente
+                if (statusHtml) card.insertAdjacentHTML('beforeend', statusHtml);
+
+                // Aggiorna aria-label
+                const nomeCompleto = (card.dataset.nomeCompleto || '').trim();
+                const classe = (card.dataset.classe || '').trim();
+                const statoLabel = stato.assente    ? 'stand-by'
+                                 : stato.confermato ? 'assente'
+                                 : stato.attivita   ? 'attività'
+                                 : 'presente';
+                if (nomeCompleto) {
+                    card.setAttribute('aria-label',
+                        nomeCompleto + (classe ? ', classe ' + classe : '') + ', ' + statoLabel);
+                }
+            });
+
+            // ── 2. Aggiorna stats foresteria ──
+            let fTot = 0, fOcc = 0;
+            (studentiData || []).forEach(function(s) {
+                if (s.classe === 'Foresteria') {
+                    fTot++;
+                    const id = getStudentId(s, s.room);
+                    if (assenzeData[id] && assenzeData[id].occupato) fOcc++;
+                }
+            });
+            if (statsForesteria) {
+                statsForesteria.textContent = 'Posti liberi: ' + (fTot - fOcc) + '/' + fTot;
+            }
+
+            // ── 3. Aggiorna foresteria occupata (input e classi) ──
+            roomsGrid.querySelectorAll('.foresteria-row').forEach(function(row) {
+                const id = row.dataset.foresteriaId;
+                if (!id) return;
+                const stato = assenzeData[id] || {};
+                row.classList.toggle('foresteria-occupato', !!stato.occupato);
+
+                const input = row.querySelector('.foresteria-input');
+                if (input && document.activeElement !== input) {
+                    input.value = stato.nomeOccupante || '';
+                }
+            });
+        }
+        
         /* ── Listener UI ──────────────────────────────────────── */
         loginBtn.addEventListener('click', eseguiLogin);
         emailInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') eseguiLogin(); });
@@ -1283,17 +1367,17 @@ function closeConfirm(result) {
                 unsubscribeLastReset?.();
                 unsubscribeNote?.();
 
-                unsubscribeAnagrafica = onValue(ref(db, 'anagrafica'), (s) => {
+                  unsubscribeAnagrafica = onValue(ref(db, 'anagrafica'), (s) => {
                     const d = s.val();
                     studentiData = d
                         ? (Array.isArray(d) ? d : Object.values(d)).filter(x => x && x.cognome)
                         : [];
-                    generaGriglia();
+                    generaGriglia();   // rebuild completo (raro, cambia anagrafica)
                 });
 
                 unsubscribeAssenze = onValue(ref(db, 'assenze'), (s) => {
                     assenzeData = s.val() || {};
-                    generaGriglia();
+                    aggiornaCardModificate();   // ← incrementale (frequente)
                 });
 
                 unsubscribeLastReset = onValue(ref(db, 'ultimoReset'), (snapshot) => {
