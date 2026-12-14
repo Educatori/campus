@@ -480,9 +480,15 @@
 
     async function avviaOnline() {
         console.log('🟢 Bootstrap ONLINE — ' + CFG.label);
+
+        // ── FIX: base URL esplicita = document.baseURI
+        //    (questo file è caricato come <script src="js/bus-app-core.js">;
+        //     un `import('./js/...')` da qui risolverebbe in js/js/... → 404)
         var firebaseMod;
         try {
-            firebaseMod = await import('./js/firebase-campus_hub-config.js');
+            firebaseMod = await import(
+                new URL('./js/firebase-campus_hub-config.js', document.baseURI).href
+            );
         } catch (err) {
             console.error('❌ Import firebase:', err);
             document.body.innerHTML = '<div style="padding:40px;font-family:monospace;color:#c00;">' +
@@ -492,11 +498,10 @@
         }
 
         var { auth, db, ref, get, set, update, onValue,
-              signInWithEmailAndPassword, signOut, onAuthStateChanged } = firebaseMod;
+              signOut } = firebaseMod;
 
         window.db = db; window.ref = ref; window.get = get;
         window.set = set; window.update = update; window.onValue = onValue;
-    
 
         window.AuthCommon.init(firebaseMod);
         window.AuthCommon.bindLoginUI();
@@ -530,7 +535,9 @@
             appContent.style.display  = 'block';
 
             try {
-                var dl = await import('./js/data-loader.js');
+                var dl = await import(
+                    new URL('./js/data-loader.js', document.baseURI).href
+                );
                 if (typeof dl.caricaDatiFirebase === 'function') {
                     await dl.caricaDatiFirebase();
                 }
