@@ -293,6 +293,46 @@ import {
 // ⚠️ SE IL PATH IN CONSOLE È DIVERSO, CAMBIA QUESTA RIGA:
 const PATH_ROOT = 'convitto';
 
+    /* ═════════════════════════════════════════════════════════════
+   CARICAMENTO ANAGRAFICA (una tantum, cache in window)
+   Necessario per la compattazione: storico.html deve sapere
+   quali studenti sono "convittori" anche se non compaiono nel
+   nodo `dati` (perché default).
+   ═════════════════════════════════════════════════════════════ */
+let _anagraficaLoaded = false;
+
+async function caricaAnagrafica() {
+    if (_anagraficaLoaded) return;
+    try {
+        const snap = await get(ref(db, 'studenti'));
+        if (snap.exists()) {
+            const data = snap.val();
+            const array = Object.values(data)
+                .filter(s => s && s.cognome)
+                .map(s => ({
+                    cognome: String(s.cognome || "").trim(),
+                    nome:    String(s.nome    || "").trim(),
+                    classe:  String(s.classe  || "").trim(),
+                    room:    String(s.room    || "-").trim(),
+                    gruppo:  String(s.gruppo  || "").trim(),
+                    percorso:String(s.percorso|| "").trim()
+                }))
+                .filter(s => {
+                    // Solo convittori (101-221), coerente con filtraConvittori
+                    const n = parseInt(s.room, 10);
+                    return !isNaN(n) && n >= 101 && n <= 221;
+                });
+            window.studenticonvittori = array;
+            _anagraficaLoaded = true;
+            console.log(`📚 Anagrafica caricata: ${array.length} convittori`);
+        } else {
+            console.warn('⚠️ Nodo studenti assente in Firebase');
+        }
+    } catch (e) {
+        console.error('❌ Errore caricamento anagrafica:', e);
+    }
+}
+    
 // Oggi in formato DD-MM-YYYY (quello usato da Firebase)
 function oggiDmy() {
     const d = new Date();
@@ -436,7 +476,10 @@ async function carica() {
     tableWrap.style.display = 'none';
     pathInfo.textContent = `${PATH_ROOT}/${dataPath}`;
 
-    try {
+       try {
+        // Carica anagrafica una volta sola (per la compattazione)
+        await caricaAnagrafica();
+
         const snap = await get(ref(db, `${PATH_ROOT}/${dataPath}`));
         loading.style.display = 'none';
 
@@ -485,14 +528,38 @@ function render(dati) {
         || (wrapperUsato && dati[wrapperUsato]?.lastUpdate)
         || null;
 
-    // ── 3. Estrai entries degli studenti ──
-    const entries = Object.entries(studentiNode)
-        .filter(([k, v]) => {
-            if (k === 'lastUpdate') return false;
-            if (!v || typeof v !== 'object') return false;
-            return 'esce' in v || 'entra' in v || 'assente' in v || 'dinnerno' in v;
-        })
-        .sort(([a], [b]) => a.localeCompare(b, 'it'));
+     // ── 3. Estrai entries degli studenti ──
+    // Se anagrafica disponibile → itera su quella e applica default + eccezioni.
+    // Se anagrafica assente → fallback comportamento vecchio (solo studenti nel nodo).
+    const anagrafica = window.studenticonvittori || [];
+    let entries;
+
+    if (anagrafica.length > 0) {
+        // ── MODALITÀ COMPATTA (con merge) ──
+        entries = anagrafica
+            .filter(s => s && s.cognome)
+            .map(s => {
+                const info = studentiNode[s.cognome] || {};
+                return [s.cognome, {
+                    esce:     info.esce     ?? "",
+                    entra:    info.entra    ?? "",
+                    assente:  info.assente  ?? false,
+                    dinnerno: String(info.dinnerno ?? "0"),
+                    switch:   info.switch   ?? false,
+                    late:     info.late     ?? false
+                }];
+            })
+            .sort(([a], [b]) => a.localeCompare(b, 'it'));
+    } else {
+        // ── FALLBACK: formato pieno / compattazione senza anagrafica ──
+        entries = Object.entries(studentiNode)
+            .filter(([k, v]) => {
+                if (k === 'lastUpdate') return false;
+                if (!v || typeof v !== 'object') return false;
+                return 'esce' in v || 'entra' in v || 'assente' in v || 'dinnerno' in v || 'switch' in v || 'late' in v;
+            })
+            .sort(([a], [b]) => a.localeCompare(b, 'it'));
+    }
 
     console.log(`📊 Storico: ${entries.length} studenti` +
                 (wrapperUsato ? ` (wrapper: "${wrapperUsato}")` : ' (flat)'));
