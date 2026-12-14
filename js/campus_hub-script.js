@@ -54,7 +54,8 @@ function ricaricaListaStudenti() {
             if (c !== 0) return c;
             return (a.nome || "").localeCompare(b.nome || "", "it", { sensitivity: "base" });
         } else {
-            return a.room.localeCompare(b.room, undefined, { numeric: true });
+            // String() per gestire room sia come stringa che come numero
+            return String(a.room ?? "").localeCompare(String(b.room ?? ""), undefined, { numeric: true });
         }
     });
 
@@ -84,25 +85,32 @@ function ricaricaListaStudenti() {
 
         const isLate = !!window.lateDinnerManuali[(s.cognome || "").toUpperCase()];
 
+        const _c = window.escapeHtml(s.cognome);
+        const _n = window.escapeHtml(s.nome);
+        const _cl = window.escapeHtml(s.classe);
+        const _p = window.escapeHtml(s.percorso || '');
+        const _g = window.escapeHtml(s.gruppo || '');
+        const _r = window.escapeHtml(s.room || '');
+
         r.innerHTML = `
             <div class="st-header">
                 <div>
-                    <span class="room-badge">${s.room}</span>
-                    <button class="btn-switch" onclick="toggleSwitchTurno(this)" title="Cambia turno" aria-label="Cambia turno cena per ${s.cognome}">⇄</button>
+                    <span class="room-badge">${_r}</span>
+                    <button class="btn-switch" onclick="toggleSwitchTurno(this)" title="Cambia turno" aria-label="Cambia turno cena per ${_c}">⇄</button>
                     <button class="btn-late ${isLate ? 'active' : ''}"
                             onclick="toggleLateDinner(this)"
                             title="Attiva/disattiva late dinner"
-                            aria-label="Late dinner per ${s.cognome}"
+                            aria-label="Late dinner per ${_c}"
                             aria-pressed="${isLate ? 'true' : 'false'}">LATE</button>
                     ${ppBadge}
                 </div>
                 ${turnoHtml}
             </div>
             <div class="st-name-line">
-                <b>${s.cognome}</b> ${s.nome}
+                <b>${_c}</b> ${_n}
             </div>
             <div class="st-meta">
-                ${s.classe}${s.percorso ? ' • ' + s.percorso : ''}${s.gruppo ? ' • ' + s.gruppo : ''}${isLab ? ' • <span class="lab-badge">LAB</span>' : ''}
+                ${_cl}${_p ? ' • ' + _p : ''}${_g ? ' • ' + _g : ''}${isLab ? ' • <span class="lab-badge">LAB</span>' : ''}
             </div>
             <div class="inputs">
                 <input type="text" placeholder="ESCE" class="in-u" onchange="this.value=normalizzaOrario(this.value); salvaDatiLocale();">
