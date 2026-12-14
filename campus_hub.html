@@ -63,17 +63,23 @@
         <div id="digitalClock">15:55:38</div>
 
         <div class="header-actions">
-            <a id="linkStorico" href="storico.html" target="_blank" rel="noopener"
-               title="Consulta lo storico giornaliero"
-               class="btn-app btn-app-more">
-                📊 Storico
-            </a>
-            <div id="connection-status" class="status-badge connected"
-                 role="status" aria-live="polite">🟢 Caricamento…</div>
-            <button type="button" id="btnLogout" class="btn-app btn-app-danger" title="Esci" aria-label="Esci dall'account">
-                ❌ ESCI
-            </button>
-        </div>
+    <a id="linkStorico" href="storico.html" target="_blank" rel="noopener"
+       title="Consulta lo storico giornaliero"
+       class="btn-app btn-app-more">
+        📊 Storico
+    </a>
+    <button type="button" id="badgeArchiviazione" class="badge-archiviazione"
+            style="display:none;"
+            title="Reminder archiviazione dati — clicca per i dettagli"
+            aria-label="Apri reminder archiviazione dati">
+        📦 Archiviazione
+    </button>
+    <div id="connection-status" class="status-badge connected"
+     role="status" aria-live="polite">🟢 Caricamento…</div>
+    <button type="button" id="btnLogout" class="btn-app btn-app-danger" title="Esci" aria-label="Esci dall'account">
+        ❌ ESCI
+    </button>
+</div>
     </header>
 
     <!-- ── BADGE SIMULAZIONE (nascosto di default) ─────────── -->
@@ -98,7 +104,7 @@
         <!-- Gruppo 1: MODULI + GESTIONE -->
         <div class="toolbar-group">
             <div class="dropdown-moduli">
-                <div class="day-box dropdown-toggle" style="background:#ecb3ec;" tabindex="0">
+                <div class="day-box dropdown-toggle btn-moduli" tabindex="0">
                     📋 ▾ MODULI ▾
                 </div>
                 <div class="dropdown-content">
@@ -405,46 +411,36 @@
                 ">
                 </div>
             </div>
-        </details>
+           </details>
 
-    </div><!-- /sidePanelContent -->
-
-    <style>
-        #sidePanelContent .side-panel-header {
-            position: sticky;
-            top: 0;
-            z-index: 20;
-            background: var(--surface);
-            border-bottom: 1px solid var(--border);
-            padding-bottom: 8px;
-            margin-bottom: 4px;
-        }
-
-        #boxProgrammate,
-        #boxPermessiPermanenti,
-        #boxOverrideTurni {
-            scroll-margin-top: var(--panel-header-h, 96px);
-        }
-
-        #panelQuickNav .nav-dot {
-            transition: transform .15s ease, box-shadow .15s ease;
-        }
-        #panelQuickNav .nav-dot:hover {
-            transform: translateY(-2px) scale(1.08);
-            box-shadow: 0 4px 10px rgba(0,0,0,.22);
-        }
-        #panelQuickNav .nav-dot:active {
-            transform: translateY(0) scale(0.96);
-        }
-        #panelQuickNav .nav-dot:focus-visible {
-            outline: 2px solid #111;
-            outline-offset: 3px;
-        }
-    </style>
-
+    </div><!-- /#sidePanelContent -->
 </div><!-- /#sidePanel -->
 
-</div><!-- /#appContent -->
+<!-- ═══════════════════════════════════════════════════════
+     REMINDER ARCHIVIAZIONE
+     Mostrato da giugno a settembre, una volta per settimana
+     (FUORI da #sidePanel: il suo transform sposterebbe
+      il modal position:fixed off-screen)
+     ═══════════════════════════════════════════════════════ -->
+<div id="reminderArchiviazione" role="dialog" aria-modal="true"
+     aria-labelledby="reminderArchiviazioneTitle">
+    <div class="reminder-content">
+        <div style="font-size:2.5rem; line-height:1; margin-bottom:12px;">📦</div>
+        <h2 id="reminderArchiviazioneTitle">Reminder — Archiviazione dati</h2>
+        <p>
+            Promemoria: ricorda di valutare l'<b>archiviazione a freddo</b>
+            dei dati del convitto (Opzione B).
+        </p>
+        <p class="small">
+            Apri <code>REMINDER-archiviazione.txt</code> sul Desktop per le istruzioni.<br>
+            Nessuna azione urgente: il volume dati è ancora sotto controllo.
+        </p>
+        <button type="button" id="reminderArchiviazioneChiudi">Ho capito, chiudi</button>
+    </div>
+</div>
+
+</div><!-- /#appContent --> 
+
 
 <!-- ============================================================
      SCRIPTS
@@ -490,6 +486,7 @@
 <!-- reset -->
 <script src="js/reset/reset-permessi.js"></script>
 <script src="js/banner.js"></script>
+<script src="js/auth-common.js"></script>
 
 <script>
 /* ==============================================================
@@ -611,7 +608,7 @@ async function avviaOnline() {
 
     const {
         auth, db, ref, get, update, set, onValue,
-        signInWithEmailAndPassword, signOut, onAuthStateChanged
+        signOut
     } = firebaseMod;
 
     // ✅ Espone le API Firebase a window per i moduli esterni
@@ -623,51 +620,13 @@ async function avviaOnline() {
     window.get     = get;
     window.onValue = onValue;
 
-    /* --- Login / Logout --- */
-    window.effettuaLogin = async function () {
-        const email = document.getElementById('loginEmail').value.trim();
-        const pwd   = document.getElementById('loginPassword').value;
-        const errEl = document.getElementById('loginError');
-        const btn   = document.getElementById('loginBtn');
-        errEl.textContent = '';
-        if (!email || !pwd) { errEl.textContent = 'Inserisci email e password'; return; }
-        btn.disabled = true; btn.textContent = 'Verifica…';
-        try {
-            await signInWithEmailAndPassword(auth, email, pwd);
-        } catch (e) {
-            const messaggi = {
-                'auth/invalid-email':'Email non valida','auth/user-not-found':'Utente non trovato',
-                'auth/wrong-password':'Password errata','auth/invalid-credential':'Credenziali errate',
-                'auth/too-many-requests':'Troppi tentativi. Riprova più tardi.',
-                'auth/network-request-failed':'Errore di rete'
-            };
-            errEl.textContent = messaggi[e.code] || 'Errore di accesso';
-            btn.disabled = false; btn.textContent = 'ACCEDI';
-        }
-    };
+    /* --- Login / Logout (via AuthCommon) --- */
+    window.AuthCommon.init(firebaseMod);
+    window.AuthCommon.bindLoginUI();
 
-    window.effettuaLogout = async function () {
-        if (!confirm('Vuoi uscire?')) return;
-        try { await signOut(auth); } catch (e) { console.error(e); }
-    };
-
-    document.getElementById('loginBtn').addEventListener('click', () => window.effettuaLogin());
-    document.getElementById('loginPassword').addEventListener('keydown', e => {
-        if (e.key === 'Enter') window.effettuaLogin();
-    });
-    document.getElementById('loginEmail').addEventListener('keydown', e => {
-        if (e.key === 'Enter') document.getElementById('loginPassword').focus();
-    });
-
-    const btnLogout = document.getElementById('btnLogout');
-    if (btnLogout) btnLogout.onclick = () => window.effettuaLogout();
-
-    async function isUtenteAutorizzato(uid) {
-        try {
-            const snap = await get(ref(db, `authorizedUsers/${uid}`));
-            return snap.exists() && snap.val() === true;
-        } catch (e) { console.error('Errore verifica autorizzazione:', e); return false; }
-    }
+    // Alias per compatibilità con il resto del codice
+    const isUtenteAutorizzato = window.AuthCommon.isUtenteAutorizzato;
+    const onAuthStateChanged  = window.AuthCommon.onAuthStateChanged;
 
     window.salvaPermessiFirebase = async function (permessi) {
         if (!db) throw new Error("Firebase DB non inizializzato");
@@ -698,7 +657,7 @@ async function avviaOnline() {
     let isAuthReady      = false;
 
     /* ── FIX 1.2 + 1.3 — Auth state: niente race condition, reset corretto ── */
-    onAuthStateChanged(auth, async (user) => {
+    onAuthStateChanged(async (user) => {
         const loginScreen = document.getElementById('loginScreen');
         const appContent  = document.getElementById('appContent');
         const errEl       = document.getElementById('loginError');
@@ -859,7 +818,116 @@ function aggiornaBadgeConnessione() {
 window.addEventListener('online',  aggiornaBadgeConnessione);
 window.addEventListener('offline', aggiornaBadgeConnessione);
 document.addEventListener('DOMContentLoaded', aggiornaBadgeConnessione);
-</script>
+   
+    
+    
+    /* ─────────────────────────────────────────────────────────────
+   PERSISTENZA STATO <details> (pannello Gestione)
+   ───────────────────────────────────────────────────────────── */
+document.addEventListener('DOMContentLoaded', function() {
+    var detailIds = ['boxProgrammate', 'boxPermessiPermanenti', 'boxOverrideTurni'];
 
+    detailIds.forEach(function(id) {
+        var el = document.getElementById(id);
+        if (!el) return;
+
+        // Ripristina stato salvato
+        var saved = localStorage.getItem('details_' + id);
+        if (saved !== null) {
+            el.open = (saved === 'true');
+        }
+
+        // Salva su toggle
+        el.addEventListener('toggle', function() {
+            try {
+                localStorage.setItem('details_' + id, el.open ? 'true' : 'false');
+            } catch (e) {
+                console.warn('⚠️ Impossibile salvare stato details:', e);
+            }
+        });
+    });
+});
+    
+</script>
+<!-- ══════════════════════════════════════════════════════════════
+     REMINDER ARCHIVIAZIONE (Opzione B)
+     Popup settimanale da giugno in poi + badge giugno-settembre
+     ══════════════════════════════════════════════════════════════ -->
+<script>
+(function() {
+    'use strict';
+
+    var now   = new Date();
+    var month = now.getMonth();      // 0=gennaio … 11=dicembre
+    var year  = now.getFullYear();
+
+    // ── Funzioni (hoisted) ──
+    function showPopup() {
+        var modal = document.getElementById('reminderArchiviazione');
+        if (!modal) return;
+        modal.classList.add('visible');
+        var btn = document.getElementById('reminderArchiviazioneChiudi');
+        if (btn) btn.focus();
+    }
+
+    function dismissPopup() {
+        var modal = document.getElementById('reminderArchiviazione');
+        if (modal) modal.classList.remove('visible');
+        if (key) {
+            try { localStorage.setItem(key, '1'); } catch (e) {}
+        }
+    }
+
+    // ── BADGE: visibile solo giugno-settembre (mesi 5-8) ──
+    if (month >= 5 && month <= 8) {
+        var badge = document.getElementById('badgeArchiviazione');
+        if (badge) {
+            badge.style.display = 'inline-flex';
+            badge.addEventListener('click', function(e) {
+                e.preventDefault();
+                showPopup();   // riapre il popup anche se già dismissato questa settimana
+            });
+        }
+    }
+
+    // ── POPUP: da giugno a settembre, settimanale ──
+    if (month < 5 || month > 9) return;
+
+    // Numero settimana contata da 1 giugno dell'anno corrente
+    // Settimana 0 = 1-7 giugno · 1 = 8-14 · 2 = 15-21 · ...
+    var june1         = new Date(year, 5, 1);
+    var daysSinceJune = Math.floor((now - june1) / (24 * 60 * 60 * 1000));
+    var weekNum       = Math.floor(daysSinceJune / 7);
+    var key           = 'reminder_archiviazione_' + year + '_w' + weekNum;
+
+    // ── Wire modal handlers (una sola volta) ──
+    var modal = document.getElementById('reminderArchiviazione');
+    if (modal) {
+        var closeBtn = document.getElementById('reminderArchiviazioneChiudi');
+        if (closeBtn) closeBtn.onclick = dismissPopup;
+
+        modal.addEventListener('click', function(e) {
+            if (e.target === modal) dismissPopup();
+        });
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && modal.classList.contains('visible')) {
+                dismissPopup();
+            }
+        });
+    }
+
+    // ── Auto-show se non già chiuso questa settimana ──
+    var dismissed = false;
+    try {
+        if (localStorage.getItem(key)) dismissed = true;
+    } catch (e) {}
+
+    if (!dismissed) {
+        setTimeout(showPopup, 500);
+    }
+})();
+</script>
+  
 </body>
-</html>
+</html>  
