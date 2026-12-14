@@ -140,17 +140,18 @@ function generaPopUpStampaUscite() {
 
 // --- ROOMING list
 function generaPopUpStampaRooming() {
+        const CAM = window.CAMERE_SPECIALI;
     const extra = [
-        { cognome: "EDUCATORI", nome: "", classe: "", gruppo: "", room: "112", percorso: "" },
-        { cognome: "", nome: "", classe: "Foresteria_1", gruppo: "", room: "124", percorso: "" },
-        { cognome: "", nome: "", classe: "Foresteria_2", gruppo: "", room: "124", percorso: "" },
-        { cognome: "", nome: "", classe: "Foresteria_3", gruppo: "", room: "124", percorso: "" },
-        { cognome: "", nome: "", classe: "Foresteria_4", gruppo: "", room: "124", percorso: "" },
-        { cognome: "", nome: "", classe: "Foresteria_5", gruppo: "", room: "212", percorso: "" },
-        { cognome: "", nome: "", classe: "Foresteria_6", gruppo: "", room: "212", percorso: "" },
-        { cognome: "", nome: "", classe: "Foresteria_7", gruppo: "", room: "212", percorso: "" }
+        { cognome: "EDUCATORI", nome: "", classe: "", gruppo: "", room: CAM.educatori, percorso: "" },
+        { cognome: "", nome: "", classe: "Foresteria_1", gruppo: "", room: CAM.foresteriaM, percorso: "" },
+        { cognome: "", nome: "", classe: "Foresteria_2", gruppo: "", room: CAM.foresteriaM, percorso: "" },
+        { cognome: "", nome: "", classe: "Foresteria_3", gruppo: "", room: CAM.foresteriaM, percorso: "" },
+        { cognome: "", nome: "", classe: "Foresteria_4", gruppo: "", room: CAM.foresteriaM, percorso: "" },
+        { cognome: "", nome: "", classe: "Foresteria_5", gruppo: "", room: CAM.foresteriaF, percorso: "" },
+        { cognome: "", nome: "", classe: "Foresteria_6", gruppo: "", room: CAM.foresteriaF, percorso: "" },
+        { cognome: "", nome: "", classe: "Foresteria_7", gruppo: "", room: CAM.foresteriaF, percorso: "" }
     ];
-
+    
     let listaDalDatabase = [];
     if (typeof studenticonvittori !== "undefined") {
         listaDalDatabase = listaDalDatabase.concat(studenticonvittori);

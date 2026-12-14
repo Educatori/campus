@@ -23,13 +23,21 @@
      * @param {number} n
      * @returns {string[]}
      */
+    
     function dividiInColonne(items, n) {
         const colonne = Array.from({ length: n }, () => "");
-        const perColonna = Math.ceil(items.length / n);
-        items.forEach((item, idx) => {
-            const col = Math.min(Math.floor(idx / perColonna), n - 1);
-            colonne[col] += item;   // item è già HTML
-        });
+        if (items.length === 0) return colonne;
+
+        const base  = Math.floor(items.length / n);
+        const extra = items.length % n;
+
+        let idx = 0;
+        for (let c = 0; c < n; c++) {
+            const size = base + (c < extra ? 1 : 0);
+            for (let i = 0; i < size; i++) {
+                colonne[c] += items[idx++];   // item è già HTML
+            }
+        }
         return colonne;
     }
 
@@ -69,14 +77,14 @@
             standBy = ""
         } = opts;
 
-        const haAuto = (window.COGNOMI_AUTO || []).includes((s.cognome || "").toUpperCase());
+        const haAutoFlag = window.haAuto ? window.haAuto(s.cognome) : false;
 
         const celle = layout.map(tipo => {
             switch (tipo) {
                 case "classe":
                     return `<div class="b-cell b-class">${classeHtml}${gruppoHtml}</div>`;
                 case "nome":
-                    return `<div class="b-cell b-name${haAuto ? ' cognome-auto' : ''}"><b>${s.cognome}</b></div>`;
+                    return `<div class="b-cell b-name${haAutoFlag ? ' cognome-auto' : ''}"><b>${s.cognome}</b></div>`;
                 case "room":
                     return `<div class="b-cell b-room">${s.room || ""}</div>`;
                 case "check":

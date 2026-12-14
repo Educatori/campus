@@ -45,7 +45,7 @@ const BUS_LAYOUT_GEN = [
 // Helper: border 5A/5B
 // ─────────────────────────────────────────────────────────────
 function _bgStyleQuinte(s) {
-    if (s.classe === "5A" || s.classe === "5B") {
+    if (window.CLASSI_EVIDENZIATE.bus_quinte.includes(s.classe)) {
         if (s.gruppo === "G1") return "border-left: 2px solid #808080; border-right: 2px solid #808080;";
         if (s.gruppo === "G2") return "border-left: 2px dotted #808080; border-right: 2px dotted #808080;";
     }
@@ -116,7 +116,7 @@ function generaPopUpStampaBus(ordinamento) {
 
     const righeHtml = validi.map((s) => {
         let bgStyle = _bgStyleQuinte(s);
-        if (s.classe === "4C") bgStyle = "border-left: 2px dashed #808080; border-right: 2px dashed #808080;";
+        if (window.CLASSI_EVIDENZIATE.bus_4c.includes(s.classe)) bgStyle = "border-left: 2px dashed #808080;";
 
         const rigaElemento = document.querySelector(`.student-row[data-cognome="${s.cognome}"]`);
         let standBy = "";
@@ -131,8 +131,7 @@ function generaPopUpStampaBus(ordinamento) {
         const notaClasse = (noteCfg.classi || {})[classeUpper] || "";
         const notaStudente = ((noteCfg.studenti || {})[classeUpper] || {})[cognomeUpper] || "";
         const notaGiorni = [notaClasse, notaStudente].filter(Boolean).join(" ");
-        const haAuto = (window.COGNOMI_AUTO || []).includes(cognomeUpper);
-        const notaCustom = [notaGiorni, haAuto ? "🚗" : ""].filter(Boolean).join(" ");
+        const notaCustom = [notaGiorni, window.haAuto(cognomeUpper) ? "🚗" : ""].filter(Boolean).join(" ");
 
         const classeHtml = classeUpper === "4C" ? `<b>${s.classe}</b>` : s.classe;
         const gruppoHtml = s.gruppo
@@ -298,8 +297,7 @@ function generaPopUpStampaBusPomeriggio() {
         const s = el.data;
         const infoClasse = `${s.classe}${s.gruppo ? " • " + s.gruppo : ""}`;
         const bgStyle = _bgStyleQuinte(s);
-        const haAuto = (window.COGNOMI_AUTO || []).includes(s.cognome.toUpperCase());
-        const notaCustom = haAuto ? "🚗" : "";
+        const notaCustom = window.haAuto(s.cognome) ? "🚗" : "";
 
         return window.BUS_HELPERS.generaRiga(
             s,

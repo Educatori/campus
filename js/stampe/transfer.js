@@ -74,9 +74,8 @@ function generaPopUpStampaTransfer() {
                     <tbody>
         `;
 
-        studentiClasse.forEach((s) => {
-            const roomNum = parseInt(s.room, 10);
-            const isConvittore = !isNaN(roomNum) && roomNum >= 101 && roomNum <= 221;
+                studentiClasse.forEach((s) => {
+            const isConvittore = window.isConvittoreRoom(s.room);
             let roomInfo = s.room && s.room !== "-" ? s.room : "-";
 
             const dettagliTag = [s.percorso ? s.percorso : "", s.gruppo ? "• " + s.gruppo : ""]

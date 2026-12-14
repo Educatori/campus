@@ -59,8 +59,7 @@ function generaPopUpStampaSchedaRitardi() {
         const notaStudente = ((noteCfg.studenti || {})[classeUpper] || {})[cognomeUpper] || "";
         const notaGiorni = [notaClasse, notaStudente].filter(Boolean).join(" ");
 
-        const haAuto = (window.COGNOMI_AUTO || []).includes(cognomeUpper);
-        const notaCustom = [notaGiorni, haAuto ? "🚗" : ""].filter(Boolean).join(" ");
+        const notaCustom = [notaGiorni, window.haAuto(cognomeUpper) ? "🚗" : ""].filter(Boolean).join(" ");
 
         const classeHtml = classeUpper === "4C"
             ? `<b>${s.classe}</b>`

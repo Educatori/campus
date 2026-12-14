@@ -74,8 +74,8 @@ function generaPopUpStampaConvitto() {
         return [riga(), riga(), riga()];
     }
 
-    const CAMERA_FORESTERIA_M = "124";
-    const CAMERA_FORESTERIA_F = "212";
+       const CAMERA_FORESTERIA_M = window.CAMERE_SPECIALI.foresteriaM;
+    const CAMERA_FORESTERIA_F = window.CAMERE_SPECIALI.foresteriaF;
 
     if (!camere[CAMERA_FORESTERIA_M]) {
         camere[CAMERA_FORESTERIA_M] = righeForesteriaVuote();
