@@ -235,7 +235,11 @@ function isStudenteInLabOggi(classe, gruppo, dataOggetto) {
 }
 
 function isPPNoDinnerOggi(cognome, giorno) {
-    return ASSENTI_PERMESSO[giorno]?.includes(cognome.toUpperCase());
+    var assenti = window.ASSENTI_PERMESSO;
+    if (!assenti || typeof assenti !== 'object') return false;
+    var lista = assenti[giorno];
+    if (!Array.isArray(lista)) return false;
+    return lista.includes(String(cognome || '').toUpperCase());
 }
 
 /* ─────────────────────────────────────────────────────────────
