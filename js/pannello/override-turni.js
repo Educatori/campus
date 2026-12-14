@@ -50,15 +50,18 @@ function suggerisciStudentiOverride(query) {
         return;
     }
 
-    lista.innerHTML = matches.map(s =>
-        `<div onclick="selezionaStudenteOverride('${s.cognome}')"
+    lista.innerHTML = matches.map(s => {
+        const cgn = s.cognome || '';
+        const cgnEsc = window.escapeHtml(cgn);
+        const cgnJs  = cgn.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+        return `<div onclick="selezionaStudenteOverride('${cgnJs}')"
               style="padding:8px 12px; cursor:pointer; border-bottom:1px solid var(--border);"
               onmouseover="this.style.background='var(--surface-2)'"
               onmouseout="this.style.background='transparent'">
-            ${s.cognome} ${s.nome || ''}
-            <span style="color:var(--text-muted);font-size:0.75rem;">(${s.classe})</span>
-        </div>`
-    ).join('');
+            ${cgnEsc} ${window.escapeHtml(s.nome || '')}
+            <span style="color:var(--text-muted);font-size:0.75rem;">(${window.escapeHtml(s.classe || '')})</span>
+        </div>`;
+    }).join('');
     lista.style.display = 'block';
 }
 
@@ -241,13 +244,13 @@ function renderListaOverrideAttivi() {
                         padding:8px 12px;border-bottom:1px solid var(--border);
                         font-size:0.8rem;">
                 <div>
-                    <b>${cognome}</b>
+                    <b>${window.escapeHtml(cognome)}</b>
                     <div style="font-size:0.7rem;color:var(--text-muted);font-family:var(--font-mono);">
                         ${dettagli}
                     </div>
                 </div>
-                <button onclick="rimuoviTuttiOverride('${cognome}')"
-                        title="Rimuovi tutti gli override di ${cognome}"
+     <button onclick="rimuoviTuttiOverride('${window.escapeHtml(cognome)}')"
+        title="Rimuovi tutti gli override di ${window.escapeHtml(cognome)}"
                         ${!disponibile ? 'disabled' : ''}
                         style="background:var(--absent-dim);color:var(--absent);
                                border:none;border-radius:50%;width:24px;height:24px;

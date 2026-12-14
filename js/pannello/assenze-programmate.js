@@ -169,14 +169,18 @@ function suggerisciStudenti(query) {
         return;
     }
 
-    listDiv.innerHTML = match.slice(0, 50).map(s => `
-        <div onclick="selezionaStudente('${(s.cognome || '').replace(/'/g, "\\'")}')"
+    listDiv.innerHTML = match.slice(0, 50).map(s => {
+        const cgn = s.cognome || '';
+        const cgnJs = cgn.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+        return `
+        <div onclick="selezionaStudente('${cgnJs}')"
              style="padding:8px 12px; cursor:pointer; font-size:0.82rem; border-bottom:1px solid var(--border);"
              onmouseover="this.style.background='var(--bg-3)'"
              onmouseout="this.style.background='transparent'">
-            <b>${s.cognome}</b> ${s.nome || ''}
-            <span style="color:var(--text-muted); font-size:0.75rem;">(${s.classe || ''})</span>
-        </div>`).join("");
+            <b>${window.escapeHtml(cgn)}</b> ${window.escapeHtml(s.nome || '')}
+            <span style="color:var(--text-muted); font-size:0.75rem;">(${window.escapeHtml(s.classe || '')})</span>
+        </div>`;
+    }).join("");
 
     listDiv.style.display = "block";
 }
