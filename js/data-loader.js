@@ -130,157 +130,156 @@ function normalizzaOverride(ovData) {
 // ─────────────────────────────────────────────────────────────
 // 3. CARICAMENTO DA FIREBASE
 // ─────────────────────────────────────────────────────────────
-async function caricaDatiFirebase() {
-    try {
-        console.log('🔥 Connessione a Firebase...');
+    async function caricaDatiFirebase() {
+        try {
+            console.log('🔥 Connessione a Firebase...');
 
-    // 3a. Studenti
-        const studentiSnap = await get(ref(db, 'studenti'));
-        if (studentiSnap.exists()) {
-            const data = studentiSnap.val();
-            const studentiArray = Object.values(data).map(s => ({
-                id:       s.id,
-                cognome:  (s.cognome  || "").trim(),
-                nome:     (s.nome     || "").trim(),
-                classe:   (s.classe   || "").trim(),
-                room:     (s.room     || "-").toString().trim(),
-                gruppo:   (s.gruppo   || "").trim(),
-                percorso: (s.percorso || "").trim()
-            }));
-            if (studentiArray.length > 0) {
-                window.tuttiStudenti = studentiArray;
-                console.log(`   📚 Studenti: ${studentiArray.length}`);
-            }
-        } else {
-            console.warn('   ⚠️ Nodo "studenti" assente → uso OFF');
-        }
+            const chiaveOggi = dataKeyFirebase(new Date());
 
-    // 3b. Filtro convittori (funzione condivisa)
-        window.studenticonvittori = window.filtraConvittori(window.tuttiStudenti);
-        console.log(`   🏠 Convittori: ${window.studenticonvittori.length}`);
+            // ── FETCH PARALLELO: 5 richieste in una volta ──
+            const [studentiSnap, ppSnap, ovSnap, assSnap, giornoSnap] = await Promise.all([
+                get(ref(db, 'studenti')),
+                get(ref(db, 'permessi_pp')),
+                get(ref(db, 'overrides_turni_dinner')),
+                get(ref(db, 'assenti_permesso')),
+                get(ref(db, `convitto/${chiaveOggi}`))
+            ]);
 
-    // 3c. Permessi PP (con NORMALIZZAZIONE)
-        const ppSnap = await get(ref(db, 'permessi_pp'));
-        if (ppSnap.exists()) {
-            const ppData = ppSnap.val();
-            if (ppData && Object.keys(ppData).length > 0) {
-                const normalizzati = normalizzaPP(ppData);
-                
-                // MUTIAMO l'oggetto esistente invece di riassegnarlo.
-                // In questo modo tutti i file (come side-panel.js) 
-                // che puntano a window.ORARI_PP vedranno i nuovi dati.
-                if (window.ORARI_PP && typeof window.ORARI_PP === 'object') {
-                    Object.keys(window.ORARI_PP).forEach(k => delete window.ORARI_PP[k]);
-                    Object.assign(window.ORARI_PP, normalizzati);
-                } else {
-                    window.ORARI_PP = normalizzati;
+            // ── 3a. Studenti ──
+            if (studentiSnap.exists()) {
+                const data = studentiSnap.val();
+                const studentiArray = Object.values(data).map(s => ({
+                    id:       s.id,
+                    cognome:  (s.cognome  || "").trim(),
+                    nome:     (s.nome     || "").trim(),
+                    classe:   (s.classe   || "").trim(),
+                    room:     (s.room     || "-").toString().trim(),
+                    gruppo:   (s.gruppo   || "").trim(),
+                    percorso: (s.percorso || "").trim()
+                }));
+                if (studentiArray.length > 0) {
+                    window.tuttiStudenti = studentiArray;
+                    console.log(`   📚 Studenti: ${studentiArray.length}`);
                 }
-                
-                console.log(`   🔑 Permessi PP: ${Object.keys(window.ORARI_PP).length} (normalizzati)`);
+            } else {
+                console.warn('   ⚠️ Nodo "studenti" assente → uso OFF');
             }
-        }
 
-      // 3c-bis. Override turni dinner (cognomi → turno per giorno)
-        const ovSnap = await get(ref(db, 'overrides_turni_dinner'));
-        if (ovSnap.exists()) {
-            const ovData = ovSnap.val();
-            if (ovData && Object.keys(ovData).length > 0) {
-                const normalizzati = normalizzaOverride(ovData);
-                if (window.OVERRIDE_TURNI_DINNER && typeof window.OVERRIDE_TURNI_DINNER === 'object') {
-                    Object.keys(window.OVERRIDE_TURNI_DINNER).forEach(k => delete window.OVERRIDE_TURNI_DINNER[k]);
-                    Object.assign(window.OVERRIDE_TURNI_DINNER, normalizzati);
-                } else {
-                    window.OVERRIDE_TURNI_DINNER = normalizzati;
+            // ── 3b. Filtro convittori ──
+            window.studenticonvittori = window.filtraConvittori(window.tuttiStudenti);
+            console.log(`   🏠 Convittori: ${window.studenticonvittori.length}`);
+
+            // ── 3c. Permessi PP ──
+            if (ppSnap.exists()) {
+                const ppData = ppSnap.val();
+                if (ppData && Object.keys(ppData).length > 0) {
+                    const normalizzati = normalizzaPP(ppData);
+                    if (window.ORARI_PP && typeof window.ORARI_PP === 'object') {
+                        Object.keys(window.ORARI_PP).forEach(k => delete window.ORARI_PP[k]);
+                        Object.assign(window.ORARI_PP, normalizzati);
+                    } else {
+                        window.ORARI_PP = normalizzati;
+                    }
+                    console.log(`   🔑 Permessi PP: ${Object.keys(window.ORARI_PP).length} (normalizzati)`);
                 }
-                console.log(`   🍽 Override turni: ${Object.keys(window.OVERRIDE_TURNI_DINNER).length} studenti (normalizzati)`);
             }
-        } else {
-            console.warn('   ⚠️ Nodo "overrides_turni_dinner" assente → override individuali disattivati');
-        }
 
-        // 3d. Assenti permesso
-        const assSnap = await get(ref(db, 'assenti_permesso'));
-        if (assSnap.exists()) {
-            const assData = assSnap.val();
-            if (assData && Object.keys(assData).length > 0) {
-                const normalizzati = normalizzaAssenti(assData);
-                if (window.ASSENTI_PERMESSO && typeof window.ASSENTI_PERMESSO === 'object' && !Array.isArray(window.ASSENTI_PERMESSO)) {
-                    Object.keys(window.ASSENTI_PERMESSO).forEach(k => delete window.ASSENTI_PERMESSO[k]);
-                    Object.assign(window.ASSENTI_PERMESSO, normalizzati);
-                } else {
-                    window.ASSENTI_PERMESSO = normalizzati;
+            // ── 3c-bis. Override turni dinner ──
+            if (ovSnap.exists()) {
+                const ovData = ovSnap.val();
+                if (ovData && Object.keys(ovData).length > 0) {
+                    const normalizzati = normalizzaOverride(ovData);
+                    if (window.OVERRIDE_TURNI_DINNER && typeof window.OVERRIDE_TURNI_DINNER === 'object') {
+                        Object.keys(window.OVERRIDE_TURNI_DINNER).forEach(k => delete window.OVERRIDE_TURNI_DINNER[k]);
+                        Object.assign(window.OVERRIDE_TURNI_DINNER, normalizzati);
+                    } else {
+                        window.OVERRIDE_TURNI_DINNER = normalizzati;
+                    }
+                    console.log(`   🍽 Override turni: ${Object.keys(window.OVERRIDE_TURNI_DINNER).length} studenti (normalizzati)`);
                 }
-                console.log(`   🚫 Assenti permesso: ${Object.keys(window.ASSENTI_PERMESSO).length} giorni (normalizzati)`);
+            } else {
+                console.warn('   ⚠️ Nodo "overrides_turni_dinner" assente → override individuali disattivati');
             }
-        }
-        
-    // 3e. Dati giornalieri
-        const chiaveOggi = dataKeyFirebase(new Date());
-        const giornoSnap = await get(ref(db, `convitto/${chiaveOggi}`));
-        let datiLS = {};
-        if (giornoSnap.exists()) {
-            const nodo = giornoSnap.val();
-            const datiGiorno = nodo.dati || {};
-            console.log(`   💾 Dati giornalieri (${chiaveOggi}): ${Object.keys(datiGiorno).length} studenti`);
 
-            for (const [cognome, info] of Object.entries(datiGiorno)) {
+            // ── 3d. Assenti permesso ──
+            if (assSnap.exists()) {
+                const assData = assSnap.val();
+                if (assData && Object.keys(assData).length > 0) {
+                    const normalizzati = normalizzaAssenti(assData);
+                    if (window.ASSENTI_PERMESSO && typeof window.ASSENTI_PERMESSO === 'object' && !Array.isArray(window.ASSENTI_PERMESSO)) {
+                        Object.keys(window.ASSENTI_PERMESSO).forEach(k => delete window.ASSENTI_PERMESSO[k]);
+                        Object.assign(window.ASSENTI_PERMESSO, normalizzati);
+                    } else {
+                        window.ASSENTI_PERMESSO = normalizzati;
+                    }
+                    console.log(`   🚫 Assenti permesso: ${Object.keys(window.ASSENTI_PERMESSO).length} giorni (normalizzati)`);
+                }
+            }
+
+            // ── 3e. Dati giornalieri ──
+            let datiLS = {};
+            if (giornoSnap.exists()) {
+                const nodo = giornoSnap.val();
+                const datiGiorno = nodo.dati || {};
+                console.log(`   💾 Dati giornalieri (${chiaveOggi}): ${Object.keys(datiGiorno).length} studenti`);
+
+                 for (const [cognome, info] of Object.entries(datiGiorno)) {
                 datiLS[cognome] = {
                     esce:     info.esce     ?? "",
                     entra:    info.entra    ?? "",
                     assente:  info.assente  ?? false,
-                    dinnerno: info.dinnerno ?? "0",
-                    switch:   info.switch   ?? false
+                    dinnerno: String(info.dinnerno ?? "0"),
+                    switch:   info.switch   ?? false,
+                    late:     info.late     ?? false    // ← preserva late
                 };
             }
-            localStorage.setItem('datiConvitto', JSON.stringify(datiLS));
-        }
-
-    // 3e-bis. SNAPSHOT DATATO DELLO STATO DEL GIORNO
-    // Serve a far ripartire campus_hub.html da qui se manca la rete
-    // dopo le 11:00 (i dati del sito esterno sono già "congelati").
-        try {
-            const snapshot = {
-                data:            chiaveOggi,
-                orariPP:         window.ORARI_PP || {},
-                assentiPermesso: window.ASSENTI_PERMESSO || {},
-                overrideTurni:   window.OVERRIDE_TURNI_DINNER || {},
-                studenti:        window.tuttiStudenti || [],
-                datiGiorno:      datiLS
-            };
-            localStorage.setItem('snapshotGiorno', JSON.stringify(snapshot));
-            console.log(`💾 Snapshot salvato per ${chiaveOggi}`);
-        } catch (e) {
-            console.warn('⚠️ Impossibile salvare snapshot:', e);
-        }
-
-    // 3f. Ultimo reset
-        const resetSnap = await get(ref(db, 'convitto/ultimoReset'));
-        if (resetSnap.exists()) {
-            localStorage.setItem('dataUltimoReset', resetSnap.val());
-        }
-
-        // Forza il ridisegno della Side Panel con i dati appena scaricati da Firebase
-        if (typeof window.popolaListaPermessi === 'function') {
-            window.popolaListaPermessi();
-            console.log("🔄 Side Panel aggiornata con i permessi da Firebase");
-        }
-
-        // Forza il ridisegno della lista con i 121 studenti appena scaricati.
-        setTimeout(() => {
-            if (typeof window.ricaricaListaStudenti === 'function') {
-                window.ricaricaListaStudenti();
-                console.log("🔄 Lista studenti forzata al ridisegno con successo!");
+                localStorage.setItem('datiConvitto', JSON.stringify(datiLS));
             }
-        }, 500);
 
-        console.log('✅ Firebase: caricamento completato');
-        return true;
+            // ── 3e-bis. Snapshot giornaliero ──
+            try {
+                const snapshot = {
+                    data:            chiaveOggi,
+                    orariPP:         window.ORARI_PP || {},
+                    assentiPermesso: window.ASSENTI_PERMESSO || {},
+                    overrideTurni:   window.OVERRIDE_TURNI_DINNER || {},
+                    studenti:        window.tuttiStudenti || [],
+                    datiGiorno:      datiLS
+                };
+                localStorage.setItem('snapshotGiorno', JSON.stringify(snapshot));
+                console.log(`💾 Snapshot salvato per ${chiaveOggi}`);
+            } catch (e) {
+                console.warn('⚠️ Impossibile salvare snapshot:', e);
+            }
 
-    } catch (error) {
-        console.error('❌ Errore caricamento Firebase:', error);
-        return false;
+            // ── 3f. Ultimo reset ──
+            const resetSnap = await get(ref(db, 'convitto/ultimoReset'));
+            if (resetSnap.exists()) {
+                localStorage.setItem('dataUltimoReset', resetSnap.val());
+            }
+
+            // ── Forza ridisegno ──
+            if (typeof window.popolaListaPermessi === 'function') {
+                window.popolaListaPermessi();
+                console.log("🔄 Side Panel aggiornata con i permessi da Firebase");
+            }
+
+            setTimeout(() => {
+                if (typeof window.ricaricaListaStudenti === 'function') {
+                    window.ricaricaListaStudenti();
+                    console.log("🔄 Lista studenti forzata al ridisegno con successo!");
+                }
+            }, 500);
+
+            console.log('✅ Firebase: caricamento completato');
+            return true;
+
+        } catch (error) {
+            console.error('❌ Errore caricamento Firebase:', error);
+            return false;
+        }
     }
-}
+
 
 // ─────────────────────────────────────────────────────────────
 // 4. SALVATAGGIO SU FIREBASE
@@ -305,9 +304,28 @@ async function salvaDatiFirebase(datiPrecalcolati) {
             });
         }
 
-        await set(ref(db, `convitto/${chiave}/dati`), dati);
+        // ── COMPATTAZIONE: salva solo le eccezioni rispetto al default ──
+        // Default implicito: presente, cena, nessun orario, nessuno switch, nessun late.
+        // Se lo studente è "default", NON compare nel nodo → risparmio ~90%.
+        const datiCompatti = {};
+        Object.entries(dati || {}).forEach(([cognome, info]) => {
+            if (!info || typeof info !== 'object') return;
+            const eccezione = {};
+            const dn = String(info.dinnerno ?? "0");
+            if (info.assente === true) eccezione.assente = true;
+            if (dn === "1")            eccezione.dinnerno = "1";
+            if (info.esce && String(info.esce).trim())   eccezione.esce = String(info.esce).trim();
+            if (info.entra && String(info.entra).trim()) eccezione.entra = String(info.entra).trim();
+            if (info.switch === true)  eccezione.switch = true;
+            if (info.late === true)    eccezione.late = true;
+            if (Object.keys(eccezione).length > 0) {
+                datiCompatti[cognome] = eccezione;
+            }
+        });
+
+        await set(ref(db, `convitto/${chiave}/dati`), datiCompatti);
         await set(ref(db, `convitto/${chiave}/lastUpdate`), Date.now());
-        console.log(`☁️ Salvato: ${Object.keys(dati).length} studenti (${chiave})`);
+        console.log(`☁️ Salvato: ${Object.keys(datiCompatti).length} eccezioni su ${Object.keys(dati).length} studenti (${chiave})`);
         return true;
     } catch (error) {
         console.error('❌ Errore salvataggio:', error);
