@@ -52,6 +52,15 @@ window.CALENDARIO_GRUPPI_DINNER = {
 
 // OVERRIDE_TURNI_DINNER: vuoto qui — arriva da Firebase
 window.OVERRIDE_TURNI_DINNER = window.OVERRIDE_TURNI_DINNER || {};
+
+// ─────────────────────────────────────────────────────────────
+// Garanzia che le variabili esistano anche in ONLINE
+// (in OFFLINE vengono popolate da offline/permessi_26_offline.js)
+// Se Firebase non ha i nodi `assenti_permesso` / `permessi_pp`,
+// restano {} invece di `undefined` → i consumer non crashano.
+// ─────────────────────────────────────────────────────────────
+window.ORARI_PP         = window.ORARI_PP         || {};
+window.ASSENTI_PERMESSO = window.ASSENTI_PERMESSO || {};
 // ─────────────────────────────────────────────────────────────
 // Helper condivisi (disponibili in entrambe le modalità)
 // ─────────────────────────────────────────────────────────────
