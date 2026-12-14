@@ -30,3 +30,22 @@ window.COGNOMI_AUTO = [
   "ANGIARI",
   "BADERY"
 ];
+// ─────────────────────────────────────────────────────────────
+// LOOKUP O(1) — Set per "ha l'auto"
+// ─────────────────────────────────────────────────────────────
+window._COGNOMI_AUTO_SET = new Set(
+    (window.COGNOMI_AUTO || [])
+        .filter(c => c && c.trim())
+        .map(c => c.toUpperCase().trim())
+);
+
+/**
+ * Lookup O(1) per "ha l'auto".
+ * Sostituisce indexOf/includes in: bus_pom, bus_tran, bus.js,
+ * bus-helpers.js, transfer.js, ritardi.js.
+ */
+window.haAuto = function(cognome) {
+    return window._COGNOMI_AUTO_SET.has(
+        String(cognome || "").toUpperCase().trim()
+    );
+};
