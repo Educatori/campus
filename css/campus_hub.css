@@ -9,7 +9,7 @@
     font-weight: 200 900;
     font-stretch: 75% 125%;
     font-display: swap;
-    src: url('../fonts/mona-sans-variable.woff2') format('woff2-variations');
+    src: url('../fonts/mona-sans-variable.woff2') format('woff2');
 }
 
 /* ── Mona Sans Mono (variable: wght) ── */
@@ -18,14 +18,14 @@
     font-style: normal;
     font-weight: 200 900;
     font-display: swap;
-    src: url('../fonts/mona-sans-mono-variable.woff2') format('woff2-variations');
+    src: url('../fonts/mona-sans-mono-variable.woff2') format('woff2');
 }
 
 /* ============================================================
    1. TOKENS / VARIABILI
    ============================================================ */
 :root {
-    color-scheme: light only;
+    color-scheme: light;
 
     /* Superfici */
     --bg:         #f0f4f8;
@@ -58,15 +58,17 @@
     --pp:           #6d28d9;
     --pp-dim:       #6d28d91a;
 
-       /* Bottoni */
-    --btn-t1:        #be185d;   /* magenta scuro (contrasto WCAG AA) */
-    --btn-t2:        #6d28d9;   /* viola scuro (contrasto WCAG AA) */
+       /* Bottoni (contrasto WCAG AA)*/
+    --btn-t1:        #be185d;    
+    --btn-t2:        #6d28d9;  
     --btn-t3:        #7c3aed;
     --btn-t4:        #475569;
     --btn-reset:     #dc2626;
     --btn-inactive:  #e8eef5;
     --btn-print:     #27ae60;
-
+    --moduli:        #6b7020; 
+    --moduli-dim:    #8b5cf61f; 
+    
     /* Testo */
     --text:       #0f172a;
     --text-2:     #475569;
@@ -95,10 +97,31 @@
     --gap-block: 18px;
     --pad-block: 12px 16px;
 
-    /* Header gradient (usati altrove) */
+      /* Header gradient (usati altrove) */
     --header-grad-start: #2563eb;
     --header-grad-end:   #0d9488;
+
+    /* Scala z-index coerente (dall'alto in basso) */
+    --z-dropdown:    300;    /* menu a tendina */
+    --z-snow:        900;    /* decorazioni (neve/regali) */
+    --z-sidepanel:   1000;   /* pannello Gestione laterale */
+    --z-banner:      1000;   /* banner modalità */
+    --z-modal:       1100;   /* modale generica */
+    --z-feedback:    2000;   /* toast di feedback */
+    --z-popup:       3000;   /* popup informativi (PP bloccato) */
+    --z-login:       99999;  /* schermata login (sopra tutto) */
+    --z-reminder:    9500;   /* modal reminder archiviazione */
 }
+/* ⚠️ z-index ESTERNI a questo file (per documentazione, non modificare qui):
+ *   .modal (roomcloud.html)      → 1000
+ *   #confirmModal (roomcloud.html) → 1100
+ *   #ppBlockedPopup (pp.js)      → 3000
+ *   #filtroFeedback (filtri.js)  → 2000
+ *   #snowLayer (neve.js)         → 900
+ *   #regaliLayer (regali.js)     → 900
+ *   .td-day:focus-visible (bus_pom/bus_tran) → 10
+ * Quando modifichi uno di questi, aggiorna questo commento.
+ */
 
 /* ============================================================
    2. RESET & BASE
@@ -159,7 +182,7 @@ a { color: inherit; text-decoration: none; }
    ============================================================ */
 header:not(.app-header) {
     background: var(--bg-2);
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-2);
     color: var(--text);
     padding: 14px 24px;
     border-radius: var(--radius-xl);
@@ -201,7 +224,7 @@ body.mode-online #modeBanner {
 
 
 header:not(.app-header) h1 {
-    font-size: 1.4rem;
+    font-size: 1.15rem;
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -257,14 +280,14 @@ header:not(.app-header) h1 {
 .app-header {
     background: var(--bg-2);
     border: 1px solid var(--border-2);
-    padding: 16px 28px;
+    padding: 14px 24px;
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 16px;
     position: sticky;
     top: 0;
-    z-index: 100;
+    z-index: 90;
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     border-radius: var(--radius-xl);
@@ -272,7 +295,7 @@ header:not(.app-header) h1 {
     box-shadow: var(--shadow-sm);
 }
 .app-header h1 {
-    font-size: 1.15rem;
+    font-size: 1.4rem;
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -474,6 +497,7 @@ header:not(.app-header) h1 {
 .btn-toolbar,
 .btn-reset,
 .btn-reset-sim {
+    line-height: 1;
     border: none;
     border-radius: var(--radius);
     cursor: pointer;
@@ -532,7 +556,7 @@ header:not(.app-header) h1 {
     border: 1px solid var(--border-2);
     border-radius: var(--radius);
     box-shadow: var(--shadow-lg);
-    z-index: 300;
+    z-index: var(--z-dropdown);
     padding: 6px;
     flex-direction: column;
     gap: 2px;
@@ -592,6 +616,21 @@ header:not(.app-header) h1 {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
 }
+
+.day-box.btn-moduli {
+    background: var(--moduli);
+    color: #fff;
+    border: none;
+    border-bottom: 0.1px solid #5a5f1c;   
+    padding: 9px 14px;                   
+    line-height: 1;
+}
+.day-box.btn-moduli:hover {
+    background: var(--moduli);
+    filter: brightness(1.1);
+    color: #fff;
+}
+
 .day-box.dropdown-toggle:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
@@ -959,7 +998,7 @@ header:not(.app-header) h1 {
     right: 0;
     width: 340px;
     height: 100%;
-    z-index: 1000;
+    z-index: var(--z-sidepanel);
     display: flex;
     flex-direction: column;
     transform: translateX(100%);
@@ -996,27 +1035,37 @@ header:not(.app-header) h1 {
     position: relative;
 }
 
-/* ------------------------------------------------------------
-   HEADER STICKY (Titolo + Pallini)
-   ------------------------------------------------------------ */
-.side-panel-header {
+/* Header sticky del pannello (spostato da inline) */
+#sidePanelContent .side-panel-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    
-    /* Stickiness: si attacca in cima e fa scorrere il testo sotto */
     position: sticky;
     top: 0;
     z-index: 20;
-    
-    /* Sfondo solido per coprire il testo che scorre dietro */
-    background: var(--bg-2);
+    background: var(--surface);
     border-bottom: 1px solid var(--border);
-    
-    /* Padding per staccare i tasti dal bordo e dal contenuto sottostante */
     padding-top: 20px;
     padding-bottom: 12px;
     margin-bottom: 12px;
+}
+
+
+
+/* Pallini di navigazione rapida */
+#panelQuickNav .nav-dot {
+    transition: transform .15s ease, box-shadow .15s ease;
+}
+#panelQuickNav .nav-dot:hover {
+    transform: translateY(-2px) scale(1.08);
+    box-shadow: 0 4px 10px rgba(0,0,0,.22);
+}
+#panelQuickNav .nav-dot:active {
+    transform: translateY(0) scale(0.96);
+}
+#panelQuickNav .nav-dot:focus-visible {
+    outline: 2px solid #111;
+    outline-offset: 3px;
 }
 
 .side-panel-header h3 {
@@ -1156,7 +1205,7 @@ header:not(.app-header) h1 {
 #loginScreen {
     position: fixed;
     inset: 0;
-    z-index: 99999;
+    z-index: var(--z-login);
     display: none;
     align-items: center;
     justify-content: center;
@@ -1683,6 +1732,125 @@ button[type="submit"]:hover {
 }
 
 /* ============================================================
+   MODAL REMINDER ARCHIVIAZIONE 
+   ============================================================ */
+#reminderArchiviazione {
+    display: none;
+    position: fixed;
+    inset: 0;
+   z-index: var(--z-reminder);
+    
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    animation: fadeIn 0.3s ease;
+}
+#reminderArchiviazione.visible { display: flex; }
+
+#reminderArchiviazione .reminder-content {
+    background: var(--surface);
+    border: 1px solid var(--border-2);
+    border-radius: var(--radius-xl);
+    padding: 28px 24px;
+    max-width: 480px;
+    width: 100%;
+    text-align: center;
+    box-shadow: var(--shadow-lg);
+}
+#reminderArchiviazione h2 {
+    font-size: 1.1rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 12px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+#reminderArchiviazione p {
+    font-size: 0.9rem;
+    line-height: 1.5;
+    margin-bottom: 16px;
+    color: var(--text);
+}
+#reminderArchiviazione p.small {
+    font-size: 0.78rem;
+    color: var(--text-2);
+    margin-bottom: 20px;
+}
+#reminderArchiviazione code {
+    background: var(--surface-2);
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+    color: var(--text);
+}
+#reminderArchiviazioneChiudi {
+    padding: 10px 24px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius);
+    cursor: pointer;
+    font-family: var(--font);
+    font-weight: 700;
+    font-size: 0.85rem;
+    letter-spacing: 0.03em;
+    transition: all var(--t);
+}
+#reminderArchiviazioneChiudi:hover {
+    filter: brightness(1.1);
+    transform: translateY(-1px);
+}
+#reminderArchiviazioneChiudi:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+/* ============================================================
+   BADGE ARCHIVIAZIONE (mostrato giugno-settembre)
+   ============================================================ */
+.badge-archiviazione {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    background: var(--lab-dim);
+    color: var(--lab);
+    border: 1px solid rgba(180, 83, 9, 0.4);
+    border-radius: 20px;
+    font-family: var(--font);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    transition: all var(--t);
+    animation: pulseSubtle 3s infinite;
+    line-height: 1;
+    -webkit-appearance: none;
+    appearance: none;
+}
+.badge-archiviazione:hover {
+    background: var(--lab);
+    color: #fff;
+    border-color: var(--lab);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-sm);
+}
+.badge-archiviazione:focus-visible {
+    outline: 2px solid var(--lab);
+    outline-offset: 2px;
+}
+
+@keyframes pulseSubtle {
+    0%, 100% { opacity: 1; }
+    50%      { opacity: 0.7; }
+}
+
+/* ============================================================
    22. PRINT
    ============================================================ */
 @media print {
@@ -1707,7 +1875,7 @@ button[type="submit"]:hover {
 #modeBanner {
     position: sticky;
     top: 0;
-    z-index: 1000;
+    z-index: var(--z-banner);
     padding: 6px 14px;
     text-align: center;
     font-family: var(--font);
