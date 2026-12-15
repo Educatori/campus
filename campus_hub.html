@@ -12,6 +12,11 @@
 <link rel="icon" href="favicon.ico" sizes="any" type="image/x-icon">
 <link rel="apple-touch-icon" href="icon-192.png">
 
+<!-- Preload Firebase CDN: inizia il download in parallelo al parse degli script locali -->
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js">
+    
 <!-- AMBIENTE: deve essere il PRIMO script. -->
 <script src="js/ambiente.js"></script>
 <script>
@@ -656,17 +661,19 @@ async function avviaOnline() {
     let appInizializzata = false;
     let isAuthReady      = false;
 
-    /* ── FIX 1.2 + 1.3 — Auth state: niente race condition, reset corretto ── */
+   
     onAuthStateChanged(async (user) => {
         const loginScreen = document.getElementById('loginScreen');
         const appContent  = document.getElementById('appContent');
         const errEl       = document.getElementById('loginError');
         const btn         = document.getElementById('loginBtn');
 
-        // ── 1. PRIMO CARICAMENTO: aspetta il ripristino della sessione
+        // ── 1. PRIMO CARICAMENTO: nessun dead time
+        // Firebase con browserLocalPersistence ripristina la sessione
+        // in modo sincrono rispetto a onAuthStateChanged: quando la callback
+        // parte, `user` è già affidabile (null o account).
         if (!isAuthReady) {
             isAuthReady = true;
-            await new Promise(r => setTimeout(r, 400));
         }
 
         // ── 2. NESSUN UTENTE: mostra login e resetta lo stato
@@ -685,7 +692,16 @@ async function avviaOnline() {
         loginScreen.style.display = 'none';
         appContent.style.display  = 'block';
 
-        const autorizzato = await isUtenteAutorizzato(user.uid);
+        // ── Parallelizza: verifica autorizzazione + import data-loader
+        //  (riduce 100-200ms: erano sequenziali)
+        const [autorizzato, dl] = await Promise.all([
+            isUtenteAutorizzato(user.uid),
+            import('./js/data-loader.js').catch(err => {
+                console.error('❌ data-loader:', err);
+                return null;
+            })
+        ]);
+
         if (!autorizzato) {
             console.warn('⛔ Utente non autorizzato:', user.uid);
             if (errEl) errEl.textContent = "Utente non autorizzato. Contatta l'amministratore.";
@@ -694,36 +710,17 @@ async function avviaOnline() {
             setTimeout(async () => {
                 try { await signOut(auth); } catch (e) { console.error(e); }
                 if (errEl) errEl.textContent = '';
-                if (btn)   { btn.disabled = false; btn.textContent = 'ACCEDI'; }
+                if (btn) { btn.disabled = false; btn.textContent = 'ACCEDI'; }
             }, 2000);
             return;
         }
 
-        // ── 4. INIZIALIZZAZIONE
-        console.log('✅ Utente autorizzato:', user.email);
-        loginScreen.style.display = 'none';
-        appContent.style.display  = 'block';
-        if (btn)   { btn.disabled = false; btn.textContent = 'ACCEDI'; }
-        if (errEl) errEl.textContent = '';
-
-        // Se già inizializzata in questa sessione, evita di ricaricare
-        // da Firebase: ridisegna solo la UI (i listener sono ancora attivi).
-        if (appInizializzata) {
-            try {
-                if (typeof init === 'function') init();
-            } catch (e) { console.error('❌ Errore re-init:', e); }
-            return;
-        }
-
-        let dl;
-        try {
-            dl = await import('./js/data-loader.js');
-        } catch (err) {
-            console.error('❌ Impossibile caricare data-loader.js:', err);
+        if (!dl) {
             alert('Errore di connessione ai moduli. Ricarica la pagina.');
             return;
         }
 
+       
         const badge = document.getElementById('connection-status');
         let datiCaricati = false;
         if (typeof dl.caricaDatiFirebase === 'function') {
