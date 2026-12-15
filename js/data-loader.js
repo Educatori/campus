@@ -223,15 +223,16 @@ function normalizzaOverride(ovData) {
                 const datiGiorno = nodo.dati || {};
                 console.log(`   💾 Dati giornalieri (${chiaveOggi}): ${Object.keys(datiGiorno).length} studenti`);
 
-                for (const [cognome, info] of Object.entries(datiGiorno)) {
-                    datiLS[cognome] = {
-                        esce:     info.esce     ?? "",
-                        entra:    info.entra    ?? "",
-                        assente:  info.assente  ?? false,
-                        dinnerno: info.dinnerno ?? "0",
-                        switch:   info.switch   ?? false
-                    };
-                }
+                 for (const [cognome, info] of Object.entries(datiGiorno)) {
+                datiLS[cognome] = {
+                    esce:     info.esce     ?? "",
+                    entra:    info.entra    ?? "",
+                    assente:  info.assente  ?? false,
+                    dinnerno: String(info.dinnerno ?? "0"),
+                    switch:   info.switch   ?? false,
+                    late:     info.late     ?? false    // ← preserva late
+                };
+            }
                 localStorage.setItem('datiConvitto', JSON.stringify(datiLS));
             }
 
@@ -263,12 +264,9 @@ function normalizzaOverride(ovData) {
                 console.log("🔄 Side Panel aggiornata con i permessi da Firebase");
             }
 
-            setTimeout(() => {
-                if (typeof window.ricaricaListaStudenti === 'function') {
-                    window.ricaricaListaStudenti();
-                    console.log("🔄 Lista studenti forzata al ridisegno con successo!");
-                }
-            }, 500);
+        // (Rimosso: il bootstrap chiama già init() → ricaricaListaStudenti()
+        //  subito dopo caricaDatiFirebase(). Il secondo render a +500ms
+        //  era ridondante e costava 100-300ms.)
 
             console.log('✅ Firebase: caricamento completato');
             return true;
@@ -303,9 +301,28 @@ async function salvaDatiFirebase(datiPrecalcolati) {
             });
         }
 
-        await set(ref(db, `convitto/${chiave}/dati`), dati);
+        // ── COMPATTAZIONE: salva solo le eccezioni rispetto al default ──
+        // Default implicito: presente, cena, nessun orario, nessuno switch, nessun late.
+        // Se lo studente è "default", NON compare nel nodo → risparmio ~90%.
+        const datiCompatti = {};
+        Object.entries(dati || {}).forEach(([cognome, info]) => {
+            if (!info || typeof info !== 'object') return;
+            const eccezione = {};
+            const dn = String(info.dinnerno ?? "0");
+            if (info.assente === true) eccezione.assente = true;
+            if (dn === "1")            eccezione.dinnerno = "1";
+            if (info.esce && String(info.esce).trim())   eccezione.esce = String(info.esce).trim();
+            if (info.entra && String(info.entra).trim()) eccezione.entra = String(info.entra).trim();
+            if (info.switch === true)  eccezione.switch = true;
+            if (info.late === true)    eccezione.late = true;
+            if (Object.keys(eccezione).length > 0) {
+                datiCompatti[cognome] = eccezione;
+            }
+        });
+
+        await set(ref(db, `convitto/${chiave}/dati`), datiCompatti);
         await set(ref(db, `convitto/${chiave}/lastUpdate`), Date.now());
-        console.log(`☁️ Salvato: ${Object.keys(dati).length} studenti (${chiave})`);
+        console.log(`☁️ Salvato: ${Object.keys(datiCompatti).length} eccezioni su ${Object.keys(dati).length} studenti (${chiave})`);
         return true;
     } catch (error) {
         console.error('❌ Errore salvataggio:', error);
