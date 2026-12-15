@@ -1,4 +1,4 @@
-/**
+/** 
  * ⚠️  DUMMY FILE — DATI FANTOCCIO (solo dati personali)
  * ─────────────────────────────────────────────────────────────
  * Questo file contiene nomi inventati e permessi fantoccio.
