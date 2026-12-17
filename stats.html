@@ -189,7 +189,10 @@ details.detail-dates table { margin-top: 12px; }
 
         <h2 class="section-h">📈 Trend quadrimestrale</h2>
         <div id="quadTrend"></div>
-
+        
+        <h2 class="section-h">📊 Statistiche per studente</h2>
+        <div id="studentStats"></div>
+        
         <details class="detail-dates">
             <summary>🔍 Dettaglio per data (tutti i giorni del periodo)</summary>
             <div id="dateDetails"></div>
@@ -281,64 +284,80 @@ function computeDateStats(convitto) {
         const [dd, mm, yyyy] = key.split('-').map(Number);
         const date = new Date(yyyy, mm - 1, dd);
         const dow = date.getDay();
-        if (dow < 1 || dow > 4) continue; // Lun-Gio
+        if (dow < 1 || dow > 4) continue;
 
         const dati = (node && node.dati) || {};
 
         let presentT1 = 0, presentT2 = 0;
         let dietT1 = 0, dietT2 = 0;
         let assenti = 0, nonCena = 0, lab = 0;
+        const studentsDetail = [];
 
         for (const s of STUDENTI) {
-            const cgn = String(s.cognome || "").toUpperCase().trim();
-            const info = dati[cgn] || {};
+            const cgnRaw = String(s.cognome || "").trim();
+            const cgnUp  = cgnRaw.toUpperCase();
+            // FIX case-sensitivity: prova esatto, poi uppercase
+            const info = dati[cgnRaw] || dati[cgnUp] || {};
 
-            // 1) Assente
-            if (info.assente === true) { assenti++; continue; }
+            let state = 'presente';
+            let turno = null;
 
-            // 2) Non cena (dinnerno, include PP-no-cena e assenza programmata)
-            if (String(info.dinnerno ?? "0") === "1") { nonCena++; continue; }
+            if (info.assente === true) {
+                assenti++;
+                state = 'assente';
+            } else if (String(info.dinnerno ?? "0") === "1") {
+                nonCena++;
+                state = 'nonCena';
+            } else if (isStudenteInLabOggi(s.classe, s.gruppo, date)) {
+                lab++;
+                state = 'lab';
+            } else {
+                turno = 2;
+                if (window.TURNI_DINNER && window.TURNI_DINNER[1]
+                    && window.TURNI_DINNER[1].includes(s.classe)) turno = 1;
 
-            // 3) Laboratorio (conta come non cena)
-            if (isStudenteInLabOggi(s.classe, s.gruppo, date)) { lab++; continue; }
+                const ovClass = window.OVERRIDE_TURNI_DINNER_CLASSI
+                    && window.OVERRIDE_TURNI_DINNER_CLASSI[s.classe];
+                if (ovClass && ovClass[dow] !== undefined) turno = ovClass[dow];
 
-            // 4) Presente a cena → calcola turno
-            let turno = 2; // default
-            if (window.TURNI_DINNER && window.TURNI_DINNER[1]
-                && window.TURNI_DINNER[1].includes(s.classe)) {
-                turno = 1;
+                // FIX case-sensitivity anche per gli override
+                const ovInd = OVERRIDES[cgnRaw] || OVERRIDES[cgnUp];
+                if (ovInd && ovInd[dow] !== undefined) turno = ovInd[dow];
+
+                if (info.switch === true) turno = turno === 1 ? 2 : 1;
+
+                if (turno === 1) presentT1++;
+                else presentT2++;
+
+                if (DIETE_SET.has(cgnUp)) {
+                    if (turno === 1) dietT1++;
+                    else dietT2++;
+                }
             }
-            const ovClass = window.OVERRIDE_TURNI_DINNER_CLASSI
-                && window.OVERRIDE_TURNI_DINNER_CLASSI[s.classe];
-            if (ovClass && ovClass[dow] !== undefined) turno = ovClass[dow];
 
-            const ovInd = OVERRIDES[cgn];
-            if (ovInd && ovInd[dow] !== undefined) turno = ovInd[dow];
-
-            if (info.switch === true) turno = turno === 1 ? 2 : 1;
-
-            if (turno === 1) presentT1++; else presentT2++;
-
-            if (DIETE_SET.has(cgn)) {
-                if (turno === 1) dietT1++; else dietT2++;
-            }
+            studentsDetail.push({
+                cognome: cgnRaw,
+                nome:    s.nome,
+                classe:  s.classe,
+                state:   state,
+                turno:   turno,
+                switch:  info.switch === true,
+                late:    info.late === true,
+                dieta:   DIETE_SET.has(cgnUp)
+            });
         }
 
         const quad = getQuadrimestre(date);
-
         stats.push({
-            dateKey: key,
-            date,
-            dayOfWeek: dow,
-            dayName: GIORNI[dow],
-            month: mm,
-            year: yyyy,
+            dateKey: key, date, dayOfWeek: dow, dayName: GIORNI[dow],
+            month: mm, year: yyyy,
             monthLabel: MESI[mm] + ' ' + yyyy,
             quadKey: quad ? quad.key : null,
             quadLabel: quad ? quad.label : null,
             presentT1, presentT2, dietT1, dietT2,
             assenti, nonCena, lab,
-            totalPresent: presentT1 + presentT2
+            totalPresent: presentT1 + presentT2,
+            studentsDetail
         });
     }
 
@@ -409,10 +428,12 @@ function renderPeriod() {
 
     document.getElementById('periodInfo').textContent = periodLabel;
 
-    const agg = aggregate(filterFn);
+        const agg = aggregate(filterFn);
     renderSummaryCards(agg);
     renderWeekdayTable(agg);
+    renderStudentStats(agg.filtered);
     renderDateDetails(agg.filtered);
+
 }
 
 function renderSummaryCards(agg) {
@@ -751,6 +772,100 @@ onAuthStateChanged(auth, async (user) => {
         document.getElementById('statsLoading').style.display = 'none';
     }
 });
+    
+let _studentSortBy = 'assenze';
+let _studentSortDir = 'desc';
+
+function renderStudentStats(filtered) {
+    const totals = {};
+    STUDENTI.forEach(s => {
+        totals[s.cognome] = {
+            cognome: s.cognome, nome: s.nome, classe: s.classe,
+            assenze: 0, nonCena: 0, lab: 0, late: 0, switch: 0,
+            presT1: 0, presT2: 0, dateCount: 0
+        };
+    });
+
+    filtered.forEach(dateStat => {
+        if (!dateStat.studentsDetail) return;
+        dateStat.studentsDetail.forEach(st => {
+            const t = totals[st.cognome];
+            if (!t) return;
+            t.dateCount++;
+            if (st.state === 'assente') t.assenze++;
+            else if (st.state === 'nonCena') t.nonCena++;
+            else if (st.state === 'lab') t.lab++;
+            else {
+                if (st.turno === 1) t.presT1++;
+                else t.presT2++;
+                if (st.late)   t.late++;
+                if (st.switch) t.switch++;
+            }
+        });
+    });
+
+    renderStudentStatsTable(Object.values(totals), filtered.length);
+}
+
+function renderStudentStatsTable(arr, totalDates) {
+    const sorted = arr.slice().sort((a, b) => {
+        const va = a[_studentSortBy], vb = b[_studentSortBy];
+        if (typeof va === 'string') return _studentSortDir === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va);
+        return _studentSortDir === 'asc' ? va - vb : vb - va;
+    });
+
+    const cols = [
+        { key: 'cognome',  label: 'Cognome',    left: true },
+        { key: 'classe',   label: 'Classe' },
+        { key: 'assenze',  label: 'Assenze' },
+        { key: 'nonCena',  label: 'Non cena' },
+        { key: 'lab',      label: 'Lab' },
+        { key: 'late',     label: 'Late' },
+        { key: 'switch',   label: 'Switch' },
+        { key: 'presT1',   label: 'Pres. T1' },
+        { key: 'presT2',   label: 'Pres. T2' },
+        { key: 'presRate', label: '% pres.' }
+    ];
+
+    let html = '<table class="stats-table"><thead><tr>';
+    cols.forEach(c => {
+        const arrow = _studentSortBy === c.key ? (_studentSortDir === 'asc' ? ' ▲' : ' ▼') : '';
+        html += '<th data-sort="' + c.key + '" style="cursor:pointer;' + (c.left ? 'text-align:left;' : '') + '">' + c.label + arrow + '</th>';
+    });
+    html += '</tr></thead><tbody>';
+
+    sorted.forEach(s => {
+        const presTot = s.presT1 + s.presT2;
+        const rate = totalDates > 0 ? (presTot / totalDates * 100) : 0;
+        html += '<tr>' +
+            '<td style="text-align:left;">' + s.cognome + ' ' + s.nome + '</td>' +
+            '<td>' + s.classe + '</td>' +
+            '<td class="num">' + s.assenze + '</td>' +
+            '<td class="num">' + s.nonCena + '</td>' +
+            '<td class="num">' + s.lab + '</td>' +
+            '<td class="num">' + s.late + '</td>' +
+            '<td class="num">' + s.switch + '</td>' +
+            '<td class="num">' + s.presT1 + '</td>' +
+            '<td class="num">' + s.presT2 + '</td>' +
+            '<td class="pct ' + pctClass(rate) + '">' + rate.toFixed(0) + '%</td>' +
+            '</tr>';
+    });
+    html += '</tbody></table>';
+
+    const box = document.getElementById('studentStats');
+    box.innerHTML = html;
+
+    box.querySelectorAll('th[data-sort]').forEach(th => {
+        th.addEventListener('click', () => {
+            const key = th.dataset.sort;
+            if (key === 'presRate') return;
+            if (_studentSortBy === key) _studentSortDir = _studentSortDir === 'asc' ? 'desc' : 'asc';
+            else { _studentSortBy = key; _studentSortDir = 'desc'; }
+            renderStudentStatsTable(arr, totalDates);
+        });
+    });
+}
+    
 </script>
 
 </body>
