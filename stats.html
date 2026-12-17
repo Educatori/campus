@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Statistiche Dinner — Campus Hub</title>
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+<link rel="stylesheet" href="css/campus_hub.css">
+<link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
+<link rel="icon" href="favicon.ico" sizes="any" type="image/x-icon">
+<link rel="apple-touch-icon" href="icon-192.png">
+
+<script>
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(reg => reg.unregister()));
+    if ('caches' in window) caches.keys().then(keys => keys.forEach(k => caches.delete(k)));
+  }
+</script>
+
+<style>
+/* ─── STATS-SPECIFIC ─── */
+.stats-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 20px;
+    background: var(--surface);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+}
+.stats-table th, .stats-table td {
+    padding: 10px 12px;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.85rem;
+}
+.stats-table th {
+    background: var(--surface-2);
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 0.72rem;
+    letter-spacing: 0.03em;
+    color: var(--text-2);
+}
+.stats-table tr:last-child td { border-bottom: none; }
+.stats-table td.day-col { font-weight: 700; text-align: left; color: var(--accent); }
+.stats-table td.num { font-family: var(--font-mono); }
+.stats-table td.pct { font-weight: 700; }
+.stats-table td.pct.high { color: var(--ok); }
+.stats-table td.pct.mid  { color: var(--lab); }
+.stats-table td.pct.low  { color: var(--absent); }
+
+.summary-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+}
+.summary-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    text-align: center;
+}
+.summary-card .num {
+    font-size: 1.6rem;
+    font-weight: 700;
+    font-family: var(--font-mono);
+    color: var(--accent);
+}
+.summary-card .lbl {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    color: var(--text-2);
+    letter-spacing: 0.05em;
+    margin-top: 4px;
+}
+
+.period-bar {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 20px;
+    padding: 14px 18px;
+    background: var(--surface);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+    flex-wrap: wrap;
+}
+
+details.detail-dates {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    margin-top: 20px;
+}
+details.detail-dates summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.9rem;
+    padding: 4px 0;
+}
+details.detail-dates table { margin-top: 12px; }
+
+#statsLoading {
+    padding: 40px;
+    text-align: center;
+    color: var(--text-2);
+    font-style: italic;
+}
+#statsError {
+    display: none;
+    padding: 16px;
+    background: var(--absent-dim);
+    color: var(--absent);
+    border-radius: var(--radius);
+    margin-bottom: 16px;
+}
+
+.section-h {
+    margin-bottom: 12px;
+    font-size: 1rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text);
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen" style="display:none;">
+    <div class="login-container">
+        <h2>LOGIN</h2>
+        <p>Statistiche Dinner — accesso riservato</p>
+        <input type="email" id="loginEmail" placeholder="Email" autocomplete="username">
+        <input type="password" id="loginPassword" placeholder="Password" autocomplete="current-password">
+        <button id="loginBtn">ACCEDI</button>
+        <div id="loginError" class="error" role="alert"></div>
+    </div>
+</div>
+
+<!-- AUTH LOADING -->
+<div id="authLoading" style="
+    position: fixed; inset: 0; z-index: 99998;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--bg); color: var(--text-2);
+    font-family: var(--font-mono); font-size: 0.9rem;">
+    ⏳ Autenticazione (disponibile solo online)…
+</div>
+
+<!-- APP -->
+<div id="appContent" style="display:none;">
+<div class="container">
+    <header>
+        <div class="header-brand">
+            <h1><a href="campus_hub.html">📊 Statistiche Dinner</a></h1>
+            <div id="todayDate">—</div>
+        </div>
+        <div class="header-actions">
+            <a href="campus_hub.html" class="btn-app btn-app-more">← Torna all'app</a>
+            <button id="btnLogout" class="btn-app btn-app-danger" title="Esci" aria-label="Esci dall'account">❌ ESCI</button>
+        </div>
+    </header>
+
+    <div id="statsLoading">⏳ Caricamento dati da Firebase...</div>
+    <div id="statsError"></div>
+    <div id="statsContent" style="display:none;">
+
+        <div class="period-bar">
+            <span class="room-label">📅 PERIODO</span>
+            <select id="periodSelector" style="min-width: 260px;">
+                <option value="all">Tutto il periodo disponibile</option>
+                <option value="currentQ">Quadrimestre corrente</option>
+                <option value="currentM">Mese corrente</option>
+            </select>
+            <span id="periodInfo" style="font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-2);"></span>
+        </div>
+
+        <div id="summaryCards" class="summary-cards"></div>
+
+        <h2 class="section-h">📊 Media per giorno della settimana</h2>
+        <div id="weekdayStats"></div>
+
+        <h2 class="section-h">📈 Trend mensile — Presenti totali (T1+T2)</h2>
+        <div id="monthlyTrend"></div>
+
+        <h2 class="section-h">📈 Trend quadrimestrale</h2>
+        <div id="quadTrend"></div>
+
+        <details class="detail-dates">
+            <summary>🔍 Dettaglio per data (tutti i giorni del periodo)</summary>
+            <div id="dateDetails"></div>
+        </details>
+    </div>
+</div>
+</div>
+
+<!-- CONFIG STATICA + DIETE -->
+<script src="js/dati/cognomi-dieta.js"></script>
+<script src="js/core/config-static.js"></script>
+
+<script type="module">
+import {
+    db, ref, get,
+    auth, signInWithEmailAndPassword, signOut, onAuthStateChanged
+} from './js/firebase-campus_hub-config.js';
+
+/* ─────────────────────────────────────────────────────────
+   UTILITY
+   ───────────────────────────────────────────────────────── */
+
+function getQuadrimestre(date) {
+    const m = date.getMonth() + 1;
+    const y = date.getFullYear();
+    if (m >= 9) return { key: 'Q1 ' + y + '-' + (y + 1), label: 'Q1 ' + y + '-' + (y + 1) + ' (sett-gen)' };
+    if (m <= 1) return { key: 'Q1 ' + (y - 1) + '-' + y, label: 'Q1 ' + (y - 1) + '-' + y + ' (sett-gen)' };
+    if (m <= 6) return { key: 'Q2 ' + (y - 1) + '-' + y, label: 'Q2 ' + (y - 1) + '-' + y + ' (feb-giu)' };
+    return null;
+}
+
+function isStudenteInLabOggi(classe, gruppo, dataOggetto) {
+    const giorno = dataOggetto.getDay();
+    const classiLabOggi = (window.LAB_DINNER && window.LAB_DINNER[giorno]) || [];
+    if (!classiLabOggi.includes(classe)) return false;
+    if ((classe === "5A" || classe === "5B") && giorno === 4) {
+        const dataKey = dataOggetto.toLocaleDateString("it-IT");
+        const gLab = window.CALENDARIO_GRUPPI_DINNER && window.CALENDARIO_GRUPPI_DINNER[dataKey];
+        if (!gLab) return false;
+        return (gLab === "gr1" && gruppo === "G1") || (gLab === "gr2" && gruppo === "G2");
+    }
+    return true;
+}
+
+function normalizzaOverride(ovData) {
+    const risultato = {};
+    for (const [cognome, giorni] of Object.entries(ovData || {})) {
+        if (Array.isArray(giorni)) {
+            const obj = {};
+            giorni.forEach((v, i) => {
+                if (i > 0 && v !== null && v !== undefined && v !== '') obj[String(i)] = Number(v);
+            });
+            if (Object.keys(obj).length) risultato[cognome] = obj;
+        } else if (giorni && typeof giorni === 'object') {
+            const obj = {};
+            for (const [g, v] of Object.entries(giorni)) {
+                if (v !== null && v !== undefined && v !== '') obj[String(g)] = Number(v);
+            }
+            if (Object.keys(obj).length) risultato[cognome] = obj;
+        }
+    }
+    return risultato;
+}
+
+/* ─────────────────────────────────────────────────────────
+   STATE
+   ───────────────────────────────────────────────────────── */
+let DATE_STATS = [];
+let STUDENTI = [];
+let OVERRIDES = {};
+const DIETE_SET = new Set(
+    (window.COGNOMI_DIETA || []).map(c => String(c).toUpperCase().trim())
+);
+
+const MESI = ['', 'Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno',
+              'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
+const GIORNI = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
+const GIORNI_FULL = ['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'];
+
+/* ─────────────────────────────────────────────────────────
+   CALCOLO STATISTICHE PER DATA
+   ───────────────────────────────────────────────────────── */
+function computeDateStats(convitto) {
+    const stats = [];
+
+    for (const [key, node] of Object.entries(convitto || {})) {
+        if (!/^\d{2}-\d{2}-\d{4}$/.test(key)) continue;
+
+        const [dd, mm, yyyy] = key.split('-').map(Number);
+        const date = new Date(yyyy, mm - 1, dd);
+        const dow = date.getDay();
+        if (dow < 1 || dow > 4) continue; // Lun-Gio
+
+        const dati = (node && node.dati) || {};
+
+        let presentT1 = 0, presentT2 = 0;
+        let dietT1 = 0, dietT2 = 0;
+        let assenti = 0, nonCena = 0, lab = 0;
+
+        for (const s of STUDENTI) {
+            const cgn = String(s.cognome || "").toUpperCase().trim();
+            const info = dati[cgn] || {};
+
+            // 1) Assente
+            if (info.assente === true) { assenti++; continue; }
+
+            // 2) Non cena (dinnerno, include PP-no-cena e assenza programmata)
+            if (String(info.dinnerno ?? "0") === "1") { nonCena++; continue; }
+
+            // 3) Laboratorio (conta come non cena)
+            if (isStudenteInLabOggi(s.classe, s.gruppo, date)) { lab++; continue; }
+
+            // 4) Presente a cena → calcola turno
+            let turno = 2; // default
+            if (window.TURNI_DINNER && window.TURNI_DINNER[1]
+                && window.TURNI_DINNER[1].includes(s.classe)) {
+                turno = 1;
+            }
+            const ovClass = window.OVERRIDE_TURNI_DINNER_CLASSI
+                && window.OVERRIDE_TURNI_DINNER_CLASSI[s.classe];
+            if (ovClass && ovClass[dow] !== undefined) turno = ovClass[dow];
+
+            const ovInd = OVERRIDES[cgn];
+            if (ovInd && ovInd[dow] !== undefined) turno = ovInd[dow];
+
+            if (info.switch === true) turno = turno === 1 ? 2 : 1;
+
+            if (turno === 1) presentT1++; else presentT2++;
+
+            if (DIETE_SET.has(cgn)) {
+                if (turno === 1) dietT1++; else dietT2++;
+            }
+        }
+
+        const quad = getQuadrimestre(date);
+
+        stats.push({
+            dateKey: key,
+            date,
+            dayOfWeek: dow,
+            dayName: GIORNI[dow],
+            month: mm,
+            year: yyyy,
+            monthLabel: MESI[mm] + ' ' + yyyy,
+            quadKey: quad ? quad.key : null,
+            quadLabel: quad ? quad.label : null,
+            presentT1, presentT2, dietT1, dietT2,
+            assenti, nonCena, lab,
+            totalPresent: presentT1 + presentT2
+        });
+    }
+
+    stats.sort((a, b) => a.date - b.date);
+    return stats;
+}
+
+/* ─────────────────────────────────────────────────────────
+   AGGREGAZIONE
+   ───────────────────────────────────────────────────────── */
+function aggregate(filterFn) {
+    const filtered = DATE_STATS.filter(filterFn);
+    const byDow = { 1: [], 2: [], 3: [], 4: [] };
+    filtered.forEach(s => byDow[s.dayOfWeek].push(s));
+
+    const result = {};
+    for (let d = 1; d <= 4; d++) {
+        const arr = byDow[d];
+        const n = arr.length;
+        if (n === 0) { result[d] = null; continue; }
+        const sum = (k) => arr.reduce((a, s) => a + s[k], 0);
+        result[d] = {
+            n,
+            avgPresentT1: sum('presentT1') / n,
+            avgPresentT2: sum('presentT2') / n,
+            avgPresentTot: sum('totalPresent') / n,
+            avgDietT1: sum('dietT1') / n,
+            avgDietT2: sum('dietT2') / n,
+            avgAssenti: sum('assenti') / n,
+            avgNonCena: sum('nonCena') / n,
+            avgLab: sum('lab') / n
+        };
+    }
+    return { byDow: result, filtered, totalDates: filtered.length };
+}
+
+/* ─────────────────────────────────────────────────────────
+   RENDER
+   ───────────────────────────────────────────────────────── */
+const fmt = n => (Math.round(n * 10) / 10).toFixed(1);
+const pctClass = p => p >= 85 ? 'high' : p >= 70 ? 'mid' : 'low';
+
+function renderPeriod() {
+    const sel = document.getElementById('periodSelector').value;
+    let filterFn, periodLabel;
+
+    if (sel === 'all') {
+        filterFn = () => true;
+        periodLabel = 'Tutto (' + DATE_STATS.length + ' date)';
+    } else if (sel === 'currentQ') {
+        const q = getQuadrimestre(new Date());
+        if (!q) { filterFn = () => false; periodLabel = 'Nessun quadrimestre corrente (lug-ago)'; }
+        else { filterFn = s => s.quadKey === q.key; periodLabel = q.label; }
+    } else if (sel === 'currentM') {
+        const now = new Date();
+        filterFn = s => s.month === now.getMonth() + 1 && s.year === now.getFullYear();
+        periodLabel = MESI[now.getMonth() + 1] + ' ' + now.getFullYear();
+    } else if (sel.startsWith('month:')) {
+        const parts = sel.split(':');
+        const mm = Number(parts[1]), yyyy = Number(parts[2]);
+        filterFn = s => s.month === mm && s.year === yyyy;
+        periodLabel = parts[3] || sel;
+    } else if (sel.startsWith('quad:')) {
+        const key = sel.substring(5);
+        filterFn = s => s.quadKey === key;
+        periodLabel = key;
+    }
+
+    document.getElementById('periodInfo').textContent = periodLabel;
+
+    const agg = aggregate(filterFn);
+    renderSummaryCards(agg);
+    renderWeekdayTable(agg);
+    renderDateDetails(agg.filtered);
+}
+
+function renderSummaryCards(agg) {
+    const total = agg.totalDates;
+    const totPresent = agg.filtered.reduce((a, s) => a + s.totalPresent, 0);
+    const totAssenti = agg.filtered.reduce((a, s) => a + s.assenti, 0);
+    const totNonCena = agg.filtered.reduce((a, s) => a + s.nonCena, 0);
+    const totLab = agg.filtered.reduce((a, s) => a + s.lab, 0);
+
+    const cards = [
+        { num: total, lbl: 'Giorni (Lun-Gio)' },
+        { num: total ? fmt(totPresent / total) : '—', lbl: 'Media presenti/giorno' },
+        { num: total ? fmt(totAssenti / total) : '—', lbl: 'Media assenti/giorno' },
+        { num: total ? fmt(totNonCena / total) : '—', lbl: 'Media non cena/giorno' },
+        { num: total ? fmt(totLab / total) : '—', lbl: 'Media lab/giorno' },
+        { num: total ? (totPresent / (total * 118) * 100).toFixed(1) + '%' : '—', lbl: 'Presenza media' }
+    ];
+
+    document.getElementById('summaryCards').innerHTML = cards.map(c =>
+        '<div class="summary-card"><div class="num">' + c.num + '</div><div class="lbl">' + c.lbl + '</div></div>'
+    ).join('');
+}
+
+function renderWeekdayTable(agg) {
+    const names = { 1: 'Lunedì', 2: 'Martedì', 3: 'Mercoledì', 4: 'Giovedì' };
+    let html = '<table class="stats-table"><thead><tr>' +
+        '<th style="text-align:left;">Giorno</th>' +
+        '<th>N° date</th>' +
+        '<th>Presenti T1</th>' +
+        '<th>Presenti T2</th>' +
+        '<th>Presenti tot</th>' +
+        '<th>Diete T1</th>' +
+        '<th>Diete T2</th>' +
+        '<th>Assenti</th>' +
+        '<th>Non cena</th>' +
+        '<th>Lab</th>' +
+        '<th>% pres.</th>' +
+        '</tr></thead><tbody>';
+
+    for (let d = 1; d <= 4; d++) {
+        const r = agg.byDow[d];
+        if (!r) {
+            html += '<tr><td class="day-col">' + names[d] + '</td><td colspan="10" style="text-align:center; color:var(--text-muted);">Nessuna data</td></tr>';
+            continue;
+        }
+        const pct = (r.avgPresentTot / 118 * 100);
+        html += '<tr>' +
+            '<td class="day-col">' + names[d] + '</td>' +
+            '<td class="num">' + r.n + '</td>' +
+            '<td class="num">' + fmt(r.avgPresentT1) + '</td>' +
+            '<td class="num">' + fmt(r.avgPresentT2) + '</td>' +
+            '<td class="num" style="font-weight:700;">' + fmt(r.avgPresentTot) + '</td>' +
+            '<td class="num">' + fmt(r.avgDietT1) + '</td>' +
+            '<td class="num">' + fmt(r.avgDietT2) + '</td>' +
+            '<td class="num">' + fmt(r.avgAssenti) + '</td>' +
+            '<td class="num">' + fmt(r.avgNonCena) + '</td>' +
+            '<td class="num">' + fmt(r.avgLab) + '</td>' +
+            '<td class="pct ' + pctClass(pct) + '">' + pct.toFixed(1) + '%</td>' +
+            '</tr>';
+    }
+    html += '</tbody></table>';
+    document.getElementById('weekdayStats').innerHTML = html;
+}
+
+function renderMonthlyTrend() {
+    const months = {};
+    DATE_STATS.forEach(s => {
+        const k = s.year + '-' + String(s.month).padStart(2, '0');
+        if (!months[k]) months[k] = { label: s.monthLabel, year: s.year, month: s.month, dates: [] };
+        months[k].dates.push(s);
+    });
+    const sorted = Object.values(months).sort((a, b) => a.year - b.year || a.month - b.month);
+
+    if (sorted.length === 0) {
+        document.getElementById('monthlyTrend').innerHTML = '<p style="color:var(--text-muted);">Nessun dato</p>';
+        return;
+    }
+
+    let html = '<table class="stats-table"><thead><tr>' +
+        '<th style="text-align:left;">Mese</th>' +
+        '<th>N° date</th>' +
+        '<th>Lun</th>' +
+        '<th>Mar</th>' +
+        '<th>Mer</th>' +
+        '<th>Gio</th>' +
+        '<th>Media settimana</th>' +
+        '</tr></thead><tbody>';
+
+    sorted.forEach(m => {
+        const byDow = { 1: [], 2: [], 3: [], 4: [] };
+        m.dates.forEach(s => byDow[s.dayOfWeek].push(s));
+        const avgDow = d => byDow[d].length
+            ? byDow[d].reduce((a, s) => a + s.totalPresent, 0) / byDow[d].length
+            : null;
+        const allPresent = m.dates.reduce((a, s) => a + s.totalPresent, 0) / m.dates.length;
+        const cells = [1, 2, 3, 4].map(d => {
+            const v = avgDow(d);
+            if (v === null) return '<td style="color:var(--text-muted);">—</td>';
+            const pct = v / 118 * 100;
+            return '<td class="num pct ' + pctClass(pct) + '">' + fmt(v) + '</td>';
+        }).join('');
+        html += '<tr>' +
+            '<td style="text-align:left; font-weight:600;">' + m.label + '</td>' +
+            '<td class="num">' + m.dates.length + '</td>' +
+            cells +
+            '<td class="num" style="font-weight:700;">' + fmt(allPresent) + '</td>' +
+            '</tr>';
+    });
+    html += '</tbody></table>';
+    document.getElementById('monthlyTrend').innerHTML = html;
+}
+
+function renderQuadTrend() {
+    const quads = {};
+    DATE_STATS.forEach(s => {
+        if (!s.quadKey) return;
+        if (!quads[s.quadKey]) quads[s.quadKey] = { label: s.quadLabel, dates: [] };
+        quads[s.quadKey].dates.push(s);
+    });
+    const sorted = Object.values(quads);
+
+    if (sorted.length === 0) {
+        document.getElementById('quadTrend').innerHTML = '<p style="color:var(--text-muted);">Nessun quadrimestre disponibile</p>';
+        return;
+    }
+
+    let html = '<table class="stats-table"><thead><tr>' +
+        '<th style="text-align:left;">Quadrimestre</th>' +
+        '<th>N° date</th>' +
+        '<th>Lun</th>' +
+        '<th>Mar</th>' +
+        '<th>Mer</th>' +
+        '<th>Gio</th>' +
+        '<th>Media settimana</th>' +
+        '</tr></thead><tbody>';
+
+    sorted.forEach(q => {
+        const byDow = { 1: [], 2: [], 3: [], 4: [] };
+        q.dates.forEach(s => byDow[s.dayOfWeek].push(s));
+        const avgDow = d => byDow[d].length
+            ? byDow[d].reduce((a, s) => a + s.totalPresent, 0) / byDow[d].length
+            : null;
+        const allPresent = q.dates.reduce((a, s) => a + s.totalPresent, 0) / q.dates.length;
+        const cells = [1, 2, 3, 4].map(d => {
+            const v = avgDow(d);
+            if (v === null) return '<td style="color:var(--text-muted);">—</td>';
+            const pct = v / 118 * 100;
+            return '<td class="num pct ' + pctClass(pct) + '">' + fmt(v) + '</td>';
+        }).join('');
+        html += '<tr>' +
+            '<td style="text-align:left; font-weight:600;">' + q.label + '</td>' +
+            '<td class="num">' + q.dates.length + '</td>' +
+            cells +
+            '<td class="num" style="font-weight:700;">' + fmt(allPresent) + '</td>' +
+            '</tr>';
+    });
+    html += '</tbody></table>';
+    document.getElementById('quadTrend').innerHTML = html;
+}
+
+function renderDateDetails(dates) {
+    if (dates.length === 0) {
+        document.getElementById('dateDetails').innerHTML = '<p style="color:var(--text-muted); padding:12px;">Nessuna data nel periodo</p>';
+        return;
+    }
+    let html = '<table class="stats-table"><thead><tr>' +
+        '<th style="text-align:left;">Data</th>' +
+        '<th>Giorno</th>' +
+        '<th>Pres. T1</th>' +
+        '<th>Pres. T2</th>' +
+        '<th>Diete T1</th>' +
+        '<th>Diete T2</th>' +
+        '<th>Assenti</th>' +
+        '<th>Non cena</th>' +
+        '<th>Lab</th>' +
+        '</tr></thead><tbody>';
+    dates.forEach(s => {
+        html += '<tr>' +
+            '<td style="text-align:left; font-family:var(--font-mono);">' + s.dateKey + '</td>' +
+            '<td>' + s.dayName + '</td>' +
+            '<td class="num">' + s.presentT1 + '</td>' +
+            '<td class="num">' + s.presentT2 + '</td>' +
+            '<td class="num">' + s.dietT1 + '</td>' +
+            '<td class="num">' + s.dietT2 + '</td>' +
+            '<td class="num">' + s.assenti + '</td>' +
+            '<td class="num">' + s.nonCena + '</td>' +
+            '<td class="num">' + s.lab + '</td>' +
+            '</tr>';
+    });
+    html += '</tbody></table>';
+    document.getElementById('dateDetails').innerHTML = html;
+}
+
+function populatePeriodSelector() {
+    const sel = document.getElementById('periodSelector');
+
+    // Mesi disponibili
+    const months = new Map();
+    DATE_STATS.forEach(s => {
+        const k = s.year + '-' + String(s.month).padStart(2, '0');
+        if (!months.has(k)) months.set(k, { yyyy: s.year, mm: s.month, label: s.monthLabel });
+    });
+    const sortedMonths = Array.from(months.entries()).sort();
+    if (sortedMonths.length > 0) {
+        const og = document.createElement('optgroup');
+        og.label = 'Per mese';
+        sortedMonths.forEach(([k, m]) => {
+            const opt = document.createElement('option');
+            opt.value = 'month:' + m.mm + ':' + m.yyyy + ':' + m.label;
+            opt.textContent = m.label;
+            og.appendChild(opt);
+        });
+        sel.appendChild(og);
+    }
+
+    // Quadrimestri disponibili
+    const quads = new Map();
+    DATE_STATS.forEach(s => {
+        if (s.quadKey && !quads.has(s.quadKey)) quads.set(s.quadKey, s.quadLabel);
+    });
+    if (quads.size > 0) {
+        const og = document.createElement('optgroup');
+        og.label = 'Per quadrimestre';
+        Array.from(quads.entries()).sort().forEach(([key, label]) => {
+            const opt = document.createElement('option');
+            opt.value = 'quad:' + key;
+            opt.textContent = label;
+            og.appendChild(opt);
+        });
+        sel.appendChild(og);
+    }
+}
+
+/* ─────────────────────────────────────────────────────────
+   AUTH + BOOTSTRAP
+   ───────────────────────────────────────────────────────── */
+const loginScreen = document.getElementById('loginScreen');
+const appContent  = document.getElementById('appContent');
+const authLoading = document.getElementById('authLoading');
+const loginBtn    = document.getElementById('loginBtn');
+const loginError  = document.getElementById('loginError');
+
+loginBtn.addEventListener('click', async () => {
+    const email = document.getElementById('loginEmail').value.trim();
+    const pwd   = document.getElementById('loginPassword').value;
+    loginError.textContent = '';
+    loginBtn.disabled = true;
+    loginBtn.textContent = 'Accesso...';
+    try {
+        await signInWithEmailAndPassword(auth, email, pwd);
+    } catch (e) {
+        loginError.textContent = 'Credenziali errate';
+        loginBtn.disabled = false;
+        loginBtn.textContent = 'ACCEDI';
+    }
+});
+
+document.getElementById('loginPassword').addEventListener('keydown', e => {
+    if (e.key === 'Enter') loginBtn.click();
+});
+
+document.getElementById('btnLogout').onclick = async () => {
+    if (!confirm('Vuoi uscire?')) return;
+    try { await signOut(auth); } catch (e) { console.error(e); }
+};
+
+let initialized = false;
+
+onAuthStateChanged(auth, async (user) => {
+    authLoading.style.display = 'none';
+
+    if (!user) {
+        loginScreen.style.display = 'flex';
+        appContent.style.display = 'none';
+        initialized = false;
+        return;
+    }
+
+    loginScreen.style.display = 'none';
+    appContent.style.display = 'block';
+    if (initialized) return;
+    initialized = true;
+
+    document.getElementById('todayDate').textContent =
+        new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+    try {
+        const [studentiSnap, overridesSnap, convittoSnap] = await Promise.all([
+            get(ref(db, 'studenti')),
+            get(ref(db, 'overrides_turni_dinner')),
+            get(ref(db, 'convitto'))
+        ]);
+
+        // Parse studenti (solo convittori)
+        const studentiRaw = studentiSnap.val() || {};
+        STUDENTI = Object.values(studentiRaw)
+            .filter(s => s && s.cognome)
+            .map(s => ({
+                cognome: String(s.cognome || "").trim(),
+                nome:    String(s.nome    || "").trim(),
+                classe:  String(s.classe  || "").trim(),
+                room:    String(s.room    || "-").trim(),
+                gruppo:  String(s.gruppo  || "").trim()
+            }))
+            .filter(s => {
+                const n = parseInt(s.room, 10);
+                return !isNaN(n) && n >= 101 && n <= 221;
+            });
+
+        OVERRIDES = normalizzaOverride(overridesSnap.val() || {});
+
+        const convitto = convittoSnap.val() || {};
+        DATE_STATS = computeDateStats(convitto);
+
+        if (DATE_STATS.length === 0) {
+            document.getElementById('statsError').style.display = 'block';
+            document.getElementById('statsError').textContent = '⚠️ Nessun dato trovato nel nodo convitto (Lun-Gio).';
+            document.getElementById('statsLoading').style.display = 'none';
+            return;
+        }
+
+        populatePeriodSelector();
+        document.getElementById('statsLoading').style.display = 'none';
+        document.getElementById('statsContent').style.display = 'block';
+
+        renderMonthlyTrend();
+        renderQuadTrend();
+        renderPeriod();
+
+        document.getElementById('periodSelector').addEventListener('change', renderPeriod);
+
+    } catch (err) {
+        console.error(err);
+        document.getElementById('statsError').style.display = 'block';
+        document.getElementById('statsError').textContent = '❌ Errore: ' + err.message;
+        document.getElementById('statsLoading').style.display = 'none';
+    }
+});
+</script>
+
+</body>
+</html>
