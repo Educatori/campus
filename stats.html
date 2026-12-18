@@ -126,6 +126,20 @@ details.detail-dates table { margin-top: 12px; }
     letter-spacing: 0.05em;
     color: var(--text);
 }
+    
+    .btn-logout {
+    background: var(--absent-dim);
+    color: var(--absent);
+    border: none;
+    cursor: pointer;
+    font-weight: 700;
+    font-family: var(--font);
+    font-size: 0.78rem;
+    padding: 6px 14px;
+    border-radius: var(--radius);
+}
+.btn-logout:hover { filter: brightness(0.95);     
+}
 </style>
 </head>
 <body>
@@ -154,49 +168,61 @@ details.detail-dates table { margin-top: 12px; }
 <!-- APP -->
 <div id="appContent" style="display:none;">
 <div class="container">
-    <header>
-        <div class="header-brand">
-            <h1><a href="campus_hub.html">📊 Statistiche Dinner</a></h1>
-            <div id="todayDate">—</div>
-        </div>
-        <div class="header-actions">
-            <a href="campus_hub.html" class="btn-app btn-app-more">← Torna all'app</a>
-            <button id="btnLogout" class="btn-app btn-app-danger" title="Esci" aria-label="Esci dall'account">❌ ESCI</button>
-        </div>
-    </header>
+   <header>
+    <div class="header-brand">
+        <h1>Statistiche</h1>
+        <div><i>Dati Dinner</i></div>
+    </div>
+    <div class="header-actions">
+        <a id="linkStorico" href="storico.html" target="_blank" rel="noopener"
+           title="Torna allo storico giornaliero"
+           class="btn-app btn-app-more">⏳ Storico</a>
+        
+        <div id="connection-status" class="status-badge connected">🟢 Firebase</div>
+        <button type="button" id="btnLogout" class="btn-logout" title="Esci dall'account" aria-label="Esci dall'account">❌ ESCI</button>
+    </div>
+</header>
 
     <div id="statsLoading">⏳ Caricamento dati da Firebase...</div>
     <div id="statsError"></div>
     <div id="statsContent" style="display:none;">
 
-        <div class="period-bar">
-            <span class="room-label">📅 PERIODO</span>
-            <select id="periodSelector" style="min-width: 260px;">
-                <option value="all">Tutto il periodo disponibile</option>
-                <option value="currentQ">Quadrimestre corrente</option>
-                <option value="currentM">Mese corrente</option>
-            </select>
-            <span id="periodInfo" style="font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-2);"></span>
-        </div>
+      <!-- Period selector rimosso: la pagina mostra già trend mensile, quadrimestrale
+     e medie per weekday. Per riattivarlo vedi note in fondo.
+<div class="period-bar">
+    <span class="room-label">PERIODO</span>
+    <select id="periodSelector" style="min-width: 260px;">
+        <option value="all">Tutto il periodo disponibile</option>
+        <option value="currentQ">Quadrimestre corrente</option>
+        <option value="currentM">Mese corrente</option>
+    </select>
+    <span id="periodInfo" style="font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-2);"></span>
+</div>
+-->
 
         <div id="summaryCards" class="summary-cards"></div>
 
-        <h2 class="section-h">📊 Media per giorno della settimana</h2>
+        <h2 class="section-h">Media per giorno della settimana</h2>
         <div id="weekdayStats"></div>
 
-        <h2 class="section-h">📈 Trend mensile — Presenti totali (T1+T2)</h2>
+        <h2 class="section-h">Trend mensile — Presenti totali (T1+T2)</h2>
         <div id="monthlyTrend"></div>
 
-        <h2 class="section-h">📈 Trend quadrimestrale</h2>
+        <h2 class="section-h">Trend quadrimestrale</h2>
         <div id="quadTrend"></div>
         
-        <h2 class="section-h">📊 Statistiche per studente</h2>
-        <div id="studentStats"></div>
+    
         
         <details class="detail-dates">
-            <summary>🔍 Dettaglio per data (tutti i giorni del periodo)</summary>
+            <summary>📅 Date in dettaglio</summary>
             <div id="dateDetails"></div>
         </details>
+        
+        <details class="detail-dates">
+    <summary>👥 Studenti in dettaglio</summary>
+    <div id="studentStats" style="margin-top:12px;"></div>
+        </details>    
+        
     </div>
 </div>
 </div>
@@ -401,39 +427,14 @@ const fmt = n => (Math.round(n * 10) / 10).toFixed(1);
 const pctClass = p => p >= 85 ? 'high' : p >= 70 ? 'mid' : 'low';
 
 function renderPeriod() {
-    const sel = document.getElementById('periodSelector').value;
-    let filterFn, periodLabel;
-
-    if (sel === 'all') {
-        filterFn = () => true;
-        periodLabel = 'Tutto (' + DATE_STATS.length + ' date)';
-    } else if (sel === 'currentQ') {
-        const q = getQuadrimestre(new Date());
-        if (!q) { filterFn = () => false; periodLabel = 'Nessun quadrimestre corrente (lug-ago)'; }
-        else { filterFn = s => s.quadKey === q.key; periodLabel = q.label; }
-    } else if (sel === 'currentM') {
-        const now = new Date();
-        filterFn = s => s.month === now.getMonth() + 1 && s.year === now.getFullYear();
-        periodLabel = MESI[now.getMonth() + 1] + ' ' + now.getFullYear();
-    } else if (sel.startsWith('month:')) {
-        const parts = sel.split(':');
-        const mm = Number(parts[1]), yyyy = Number(parts[2]);
-        filterFn = s => s.month === mm && s.year === yyyy;
-        periodLabel = parts[3] || sel;
-    } else if (sel.startsWith('quad:')) {
-        const key = sel.substring(5);
-        filterFn = s => s.quadKey === key;
-        periodLabel = key;
-    }
-
-    document.getElementById('periodInfo').textContent = periodLabel;
-
-        const agg = aggregate(filterFn);
+    // Period selector rimosso: la pagina mostra già trend mensile (per mese),
+    // trend quadrimestrale (per quadrimestre) e medie per weekday (tutti i dati).
+    // Qui usiamo sempre "Tutto" per coerenza con la tabella principale.
+    const agg = aggregate(() => true);
     renderSummaryCards(agg);
     renderWeekdayTable(agg);
     renderStudentStats(agg.filtered);
     renderDateDetails(agg.filtered);
-
 }
 
 function renderSummaryCards(agg) {
@@ -599,34 +600,102 @@ function renderDateDetails(dates) {
         document.getElementById('dateDetails').innerHTML = '<p style="color:var(--text-muted); padding:12px;">Nessuna data nel periodo</p>';
         return;
     }
-    let html = '<table class="stats-table"><thead><tr>' +
-        '<th style="text-align:left;">Data</th>' +
-        '<th>Giorno</th>' +
-        '<th>Pres. T1</th>' +
-        '<th>Pres. T2</th>' +
-        '<th>Diete T1</th>' +
-        '<th>Diete T2</th>' +
-        '<th>Assenti</th>' +
-        '<th>Non cena</th>' +
-        '<th>Lab</th>' +
-        '</tr></thead><tbody>';
-    dates.forEach(s => {
-        html += '<tr>' +
-            '<td style="text-align:left; font-family:var(--font-mono);">' + s.dateKey + '</td>' +
-            '<td>' + s.dayName + '</td>' +
-            '<td class="num">' + s.presentT1 + '</td>' +
-            '<td class="num">' + s.presentT2 + '</td>' +
-            '<td class="num">' + s.dietT1 + '</td>' +
-            '<td class="num">' + s.dietT2 + '</td>' +
-            '<td class="num">' + s.assenti + '</td>' +
-            '<td class="num">' + s.nonCena + '</td>' +
-            '<td class="num">' + s.lab + '</td>' +
-            '</tr>';
-    });
-    html += '</tbody></table>';
-    document.getElementById('dateDetails').innerHTML = html;
-}
 
+    // ── 1. Lista piatta: tutte le date in ordine cronologico (collapsible) ──
+    let flatHtml = '<details style="margin-top:10px; border:1px solid var(--border); border-radius:var(--radius); padding:8px 12px; background:var(--surface);">' +
+        '<summary style="cursor:pointer; font-weight:700; font-size:0.9rem; padding:4px 0;">' +
+            '📅 Tutte le date in ordine cronologico (' + dates.length + ' date)' +
+        '</summary>' +
+        '<table class="stats-table" style="margin-top:8px;">' +
+            '<thead><tr>' +
+                '<th style="text-align:left;">Data</th>' +
+                '<th>Giorno</th>' +
+                '<th>Pres. T1</th>' +
+                '<th>Pres. T2</th>' +
+                '<th>Diete T1</th>' +
+                '<th>Diete T2</th>' +
+                '<th>Assenti</th>' +
+                '<th>Non cena</th>' +
+                '<th>Lab</th>' +
+                '<th>Tot. presenti</th>' +
+            '</tr></thead>' +
+            '<tbody>' +
+                dates.map(s =>
+                    '<tr>' +
+                        '<td style="text-align:left; font-family:var(--font-mono);">' + s.dateKey + '</td>' +
+                        '<td>' + s.dayName + '</td>' +
+                        '<td class="num">' + s.presentT1 + '</td>' +
+                        '<td class="num">' + s.presentT2 + '</td>' +
+                        '<td class="num">' + s.dietT1 + '</td>' +
+                        '<td class="num">' + s.dietT2 + '</td>' +
+                        '<td class="num">' + s.assenti + '</td>' +
+                        '<td class="num">' + s.nonCena + '</td>' +
+                        '<td class="num">' + s.lab + '</td>' +
+                        '<td class="num" style="font-weight:700;">' + s.totalPresent + '</td>' +
+                    '</tr>'
+                ).join('') +
+            '</tbody>' +
+        '</table>' +
+    '</details>';
+
+    // ── 2. Sub-details per giorno della settimana (Lun/Mar/Mer/Gio) ──
+    const byDow = { 1: [], 2: [], 3: [], 4: [] };
+    dates.forEach(s => byDow[s.dayOfWeek].push(s));
+    const names = { 1: 'Lunedì', 2: 'Martedì', 3: 'Mercoledì', 4: 'Giovedì' };
+    const icons = { 1: '🟦', 2: '🟩', 3: '🟨', 4: '🟥' };
+
+    let weekdayHtml = '';
+    for (let d = 1; d <= 4; d++) {
+        const arr = byDow[d];
+        if (arr.length === 0) continue;
+
+        const n = arr.length;
+        const avg = k => arr.reduce((a, s) => a + s[k], 0) / n;
+        const avgT1 = avg('presentT1');
+        const avgT2 = avg('presentT2');
+        const avgAss = avg('assenti');
+
+        weekdayHtml += '<details style="margin-top:10px; border:1px solid var(--border); border-radius:var(--radius); padding:8px 12px; background:var(--surface-2);">' +
+            '<summary style="cursor:pointer; font-weight:700; font-size:0.9rem; padding:4px 0;">' +
+                icons[d] + ' ' + names[d] + ' — ' + arr.length + ' date' +
+                ' <span style="font-weight:400; font-size:0.78rem; color:var(--text-2); margin-left:8px;">' +
+                'media T1: ' + fmt(avgT1) + ' · T2: ' + fmt(avgT2) + ' · assenti: ' + fmt(avgAss) +
+                '</span>' +
+            '</summary>' +
+            '<table class="stats-table" style="margin-top:8px;">' +
+                '<thead><tr>' +
+                    '<th style="text-align:left;">Data</th>' +
+                    '<th>Pres. T1</th>' +
+                    '<th>Pres. T2</th>' +
+                    '<th>Diete T1</th>' +
+                    '<th>Diete T2</th>' +
+                    '<th>Assenti</th>' +
+                    '<th>Non cena</th>' +
+                    '<th>Lab</th>' +
+                    '<th>Tot. presenti</th>' +
+                '</tr></thead>' +
+                '<tbody>' +
+                    arr.map(s =>
+                        '<tr>' +
+                            '<td style="text-align:left; font-family:var(--font-mono);">' + s.dateKey + '</td>' +
+                            '<td class="num">' + s.presentT1 + '</td>' +
+                            '<td class="num">' + s.presentT2 + '</td>' +
+                            '<td class="num">' + s.dietT1 + '</td>' +
+                            '<td class="num">' + s.dietT2 + '</td>' +
+                            '<td class="num">' + s.assenti + '</td>' +
+                            '<td class="num">' + s.nonCena + '</td>' +
+                            '<td class="num">' + s.lab + '</td>' +
+                            '<td class="num" style="font-weight:700;">' + s.totalPresent + '</td>' +
+                        '</tr>'
+                    ).join('') +
+                '</tbody>' +
+            '</table>' +
+        '</details>';
+    }
+
+    document.getElementById('dateDetails').innerHTML = flatHtml + weekdayHtml;
+}
+    
 function populatePeriodSelector() {
     const sel = document.getElementById('periodSelector');
 
@@ -717,8 +786,8 @@ onAuthStateChanged(auth, async (user) => {
     if (initialized) return;
     initialized = true;
 
-    document.getElementById('todayDate').textContent =
-        new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    /* document.getElementById('todayDate').textContent =
+        new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); */
 
     try {
         const [studentiSnap, overridesSnap, convittoSnap] = await Promise.all([
@@ -755,7 +824,7 @@ onAuthStateChanged(auth, async (user) => {
             return;
         }
 
-        populatePeriodSelector();
+        // populatePeriodSelector();  // rimosso: nessun period selector
         document.getElementById('statsLoading').style.display = 'none';
         document.getElementById('statsContent').style.display = 'block';
 
@@ -763,7 +832,7 @@ onAuthStateChanged(auth, async (user) => {
         renderQuadTrend();
         renderPeriod();
 
-        document.getElementById('periodSelector').addEventListener('change', renderPeriod);
+        // document.getElementById('periodSelector').addEventListener('change', renderPeriod);  // rimosso
 
     } catch (err) {
         console.error(err);
@@ -773,8 +842,8 @@ onAuthStateChanged(auth, async (user) => {
     }
 });
     
-let _studentSortBy = 'assenze';
-let _studentSortDir = 'desc';
+let _studentSortBy = 'cognome';
+let _studentSortDir = 'asc';
 
 function renderStudentStats(filtered) {
     const totals = {};
