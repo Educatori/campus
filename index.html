@@ -101,6 +101,67 @@ h1 .titolo-link:focus-visible {
     margin-bottom: 0;
 }
 
+.link-gestione {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px 32px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    color: var(--text-2);
+    text-decoration: none;
+    font-family: var(--font);
+    font-weight: 600;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-top: 12px;
+    box-shadow: var(--shadow-sm);
+    transition: all 0.35s cubic-bezier(.25,.8,.25,1);
+    position: relative;
+    overflow: hidden;
+    min-width: 145px;
+}
+/* Shimmer (come link-card) */
+.link-gestione::before {
+    content: "";
+    position: absolute;
+    width: 200%;
+    height: 200%;
+    background: linear-gradient(120deg, transparent, rgba(79,142,247,0.08), transparent);
+    transform: rotate(25deg);
+    top: -100%;
+    left: -100%;
+    transition: 0.6s;
+}
+.link-gestione:hover::before { top: 100%; left: 100%; }
+/* Accent border bottom */
+.link-gestione::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 10%;
+    width: 80%;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), var(--accent-2), transparent);
+    opacity: 0;
+    transition: opacity 0.3s;
+}
+.link-gestione:hover::after { opacity: 1; }
+.link-gestione:hover {
+    transform: translateY(-8px) scale(1.04);
+    box-shadow: var(--shadow-lg);
+    border-color: var(--border-2);
+    background: var(--surface-2);
+    color: var(--text);
+}
+.link-gestione:active { transform: scale(0.97); }
+.link-gestione:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
 /* Grid */
 .links-grid {
     display: grid;
@@ -289,8 +350,9 @@ h1 .titolo-link:focus-visible {
     <h1>
     • CAMPUS INDEX •
 </h1>
-    <div id="todayDate">Caricamento...</div>
-    <div id="digitalClock">00:00:00</div>
+    <a href="../gestione/gestione.html" class="link-gestione" title="Apri Gestione">
+        ⚙️ Gestione
+    </a>
 </div>
 
 <div class="links-grid">
@@ -305,14 +367,15 @@ h1 .titolo-link:focus-visible {
         <span>HUB</span>
     </a>
 
-     <a href="../gestione/gestione.html" class="link-card">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M19 6.5a8 8 0 1 0 0 11V12h-6"/>
-</svg>
-    <span>Gestione</span>
+    <a href="../attivita/attivicampus.html" class="link-card">
+    <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 4h12v16H6z"/>
+        <path d="M9 8h6"/>
+        <path d="M9 12h6"/>
+        <path d="M9 16h4"/>
+    </svg>
+    <span>Attività</span>
 </a>
-    
-   
 
     <a href="trasportini.html" class="link-card">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -324,6 +387,7 @@ h1 .titolo-link:focus-visible {
 
 </div>
 
+    <!-- orologio e calendario rimosso
 <script>
 function updateDateTime() {
     const now = new Date();
@@ -337,6 +401,7 @@ function updateDateTime() {
 setInterval(updateDateTime, 1000);
 updateDateTime();
 </script>
+-->
 </body>
 </html>
 
