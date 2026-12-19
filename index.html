@@ -100,68 +100,28 @@ h1 .titolo-link:focus-visible {
     text-shadow: 0 0 30px rgba(79,142,247,0.45);
     margin-bottom: 0;
 }
-
-.link-gestione {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 16px 32px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-xl);
-    color: var(--text-2);
-    text-decoration: none;
-    font-family: var(--font);
-    font-weight: 600;
-    font-size: 12px;
-    letter-spacing: 0.06em;
+/* Footer — link Gestione come sottotitolo */
+.footer-container {
+    margin-top: 48px;
+    text-align: center;
+}
+.footer-container a {
+    font-size: 0.78rem;
     text-transform: uppercase;
-    margin-top: 12px;
-    box-shadow: var(--shadow-sm);
-    transition: all 0.35s cubic-bezier(.25,.8,.25,1);
-    position: relative;
-    overflow: hidden;
-    min-width: 145px;
+    letter-spacing: 0.08em;
+    color: var(--text-2);
+    font-family: var(--font-mono);
+    text-decoration: none;
+    transition: color 0.2s;
 }
-/* Shimmer (come link-card) */
-.link-gestione::before {
-    content: "";
-    position: absolute;
-    width: 200%;
-    height: 200%;
-    background: linear-gradient(120deg, transparent, rgba(79,142,247,0.08), transparent);
-    transform: rotate(25deg);
-    top: -100%;
-    left: -100%;
-    transition: 0.6s;
+.footer-container a:hover {
+    color: var(--accent);
 }
-.link-gestione:hover::before { top: 100%; left: 100%; }
-/* Accent border bottom */
-.link-gestione::after {
-    content: "";
-    position: absolute;
-    bottom: 0;
-    left: 10%;
-    width: 80%;
-    height: 2px;
-    background: linear-gradient(90deg, transparent, var(--accent), var(--accent-2), transparent);
-    opacity: 0;
-    transition: opacity 0.3s;
-}
-.link-gestione:hover::after { opacity: 1; }
-.link-gestione:hover {
-    transform: translateY(-8px) scale(1.04);
-    box-shadow: var(--shadow-lg);
-    border-color: var(--border-2);
-    background: var(--surface-2);
-    color: var(--text);
-}
-.link-gestione:active { transform: scale(0.97); }
-.link-gestione:focus-visible {
+.footer-container a:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 3px;
 }
-
+    
 /* Grid */
 .links-grid {
     display: grid;
@@ -314,7 +274,7 @@ h1 .titolo-link:focus-visible {
 }
 
 /*
-  Come riattivare la card "Gestione":
+  Come riattivare le card :
   - rimuovere la classe "disabled" dal tag <a>
   - rimettere href="xxx.html" (o l'URL corretto)
   - togliere aria-disabled e tabindex
@@ -343,19 +303,16 @@ h1 .titolo-link:focus-visible {
 </head>
 <body>
 
-    <!-- inserisci: script decorativo regali o neve ecc -->
-
-<script src="js/---.js" defer></script>
+<!-- inserisci: script decorativo regali o neve ecc 
+        <script src="js/neve.js" defer></script>
+--> 
+    
 <div class="header-container">
     <h1>
     • CAMPUS INDEX •
 </h1>
     
-    <div class="subtitle">
-        <a href="../gestione/gestione.html" title="Vai a Gestione">
-          ⚙ Strumenti amministrativi
-        </a>
-    </div>
+  
  
 </div>
 
@@ -390,7 +347,19 @@ h1 .titolo-link:focus-visible {
     </a>
 
 </div>
+ 
 
+<!-- ═══════════════════════════════════════════════════════
+     FOOTER — link Gestione (sottotitolo)
+     ═══════════════════════════════════════════════════════ -->
+<div class="footer-container">
+    <a href="../gestione/gestione.html" title="Vai a Gestione">
+        ⚙ STRUMENTI AMMINISTRATIVI ⚙
+    </a>
+</div>
+
+    
+    
     <!-- orologio e calendario rimosso
 <script>
 function updateDateTime() {
@@ -406,6 +375,7 @@ setInterval(updateDateTime, 1000);
 updateDateTime();
 </script>
 -->
+    
 </body>
 </html>
 
