@@ -7,6 +7,25 @@
     
     <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
 <link rel="stylesheet" href="css/campus_hub.css">
+    
+    <style>
+.field-pair {
+    display: inline-flex; align-items: center; gap: .35rem;
+    flex: 0 0 auto; white-space: nowrap;
+}
+.field-pair input, .field-pair select { min-width: 0; }
+
+@media (max-width: 640px) {
+    .toolbar-sep { display: none; }
+    .toolbar { flex-direction: column; align-items: stretch; gap: 8px; }
+    .toolbar-group { flex-wrap: wrap; width: 100%; }
+    .toolbar-group.grow { flex: 1 1 100%; }
+    #search { flex: 1 1 100%; min-width: 0; }
+    .field-pair { flex: 1 1 auto; min-width: 0; }
+    .field-pair input, .field-pair select { flex: 1 1 auto; width: 100%; min-width: 0; }
+}
+</style>
+    
 <!-- ===== FAVICON ===== -->
 <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
 <link rel="icon" href="favicon.ico" sizes="any" type="image/x-icon">
@@ -19,6 +38,7 @@
     
 <!-- AMBIENTE: deve essere il PRIMO script. -->
 <script src="js/ambiente.js"></script>
+    
 <script>
   // ── Pulizia: deregistra eventuali service worker precedenti ──
   if ('serviceWorker' in navigator) {
@@ -127,33 +147,38 @@
 
         <div class="toolbar-sep"></div>
 
-        <!-- Gruppo 2: RICERCA + FILTRI -->
-        <div class="toolbar-group grow">
-            <input type="text" id="search" placeholder="🔍 Cerca studente..."
-                   onkeyup="applicaFiltri()">
+<!-- Gruppo 2: RICERCA + FILTRI -->
+<div class="toolbar-group grow">
+    <input type="text" id="search" placeholder="🔍 Cerca studente..."
+           onkeyup="applicaFiltri()">
 
-            <span class="room-label">ROOM</span>
-            <input type="number" id="roomInput" placeholder="n°" min="101" max="221"
-                   onfocus="this.oldValue=this.value;"
-                   oninput="gestisciSaltoStanze(this); validaERicerca();">
+    <span class="field-pair">
+        <span class="room-label">ROOM</span>
+        <input type="number" id="roomInput" placeholder="n°" min="101" max="221"
+               onfocus="this.oldValue=this.value;"
+               oninput="gestisciSaltoStanze(this); validaERicerca();">
+    </span>
 
-            <span class="room-label">CLASSE</span>
-            <select id="classeFilter" onchange="filtraPerClasse(this.value)">
-                <option value="">Tutte</option>
-            </select>
-        </div>
+    <span class="field-pair">
+        <span class="room-label">CLASSE</span>
+        <select id="classeFilter" onchange="filtraPerClasse(this.value)">
+            <option value="">Tutte</option>
+        </select>
+    </span>
+</div>
 
         <div class="toolbar-sep"></div>
 
         <!-- Gruppo 3: DATA + RESET -->
-        <div class="toolbar-group">
-            <span class="room-label">📅 DATA</span>
-            <input type="date" id="simulateDate" onchange="simulaData(this.value)">
-            <button class="btn-reset-sim"
-        onclick="resetSimulazione()">↺ Oggi</button>
-            <button class="btn-reset" onclick="resetDati('soloManuali')"
-                    title="Reset Giornaliero">🗑️ Reset</button>
-        </div>
+<div class="toolbar-group">
+    <span class="field-pair">
+        <span class="room-label">📅 DATA</span>
+        <input type="date" id="simulateDate" onchange="simulaData(this.value)">
+    </span>
+    <button class="btn-reset-sim" onclick="resetSimulazione()">↺ Oggi</button>
+    <button class="btn-reset" onclick="resetDati('soloManuali')"
+            title="Reset Giornaliero">🗑️ Reset</button>
+</div>
     </div>
 
     <!-- ── TASTI AZIONE ───────────────────────────────────── -->
