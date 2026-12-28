@@ -273,6 +273,21 @@ h1 .titolo-link:focus-visible {
     .link-card:hover span { color: var(--text); }
 }
 
+    /* ─── Card Note (gialla, stile post-it) ─────────────────────── */
+.link-card.note-card svg {
+    stroke: #ca8a04;
+    filter: drop-shadow(0 0 8px rgba(234,179,8,0.30));
+}
+.link-card.note-card:hover svg {
+    stroke: #eab308;
+    filter: drop-shadow(0 0 12px rgba(234,179,8,0.55));
+}
+.link-card.note-card::after {
+    background: linear-gradient(90deg, transparent, #ca8a04, #eab308, transparent);
+}
+.link-card.note-card::before {
+    background: linear-gradient(120deg, transparent, rgba(234,179,8,0.12), transparent);
+}
 /*
   Come riattivare le card :
   - rimuovere la classe "disabled" dal tag <a>
@@ -327,6 +342,14 @@ h1 .titolo-link:focus-visible {
         <span>HUB</span>
     </a>
 
+     <a href="trasportini.html" class="link-card">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 21V3"/>
+            <path d="M5 3H19"/>
+        </svg>
+        <span>TRASPORTI</span>
+    </a>
+    
     <a href="../attivita/attivicampus.html" class="link-card">
     <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
         <path d="M6 4h12v16H6z"/>
@@ -337,24 +360,26 @@ h1 .titolo-link:focus-visible {
     <span>Attività</span>
 </a>
 
-    <a href="trasportini.html" class="link-card">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 21V3"/>
-            <path d="M5 3H19"/>
-        </svg>
-        <span>TRASPORTI</span>
-    </a>
+    
+  <a href="../gestione/strumenti.html" class="link-card">
+    <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="3"/>
+    <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3a1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5a1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8a1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5a1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>
+</svg>
+    <span>Strumenti</span>
+</a>
 
-</div>
- 
-<!-- ═══════════════════════════════════════════════════════
-     FOOTER — link Gestione (sottotitolo)
-     ═══════════════════════════════════════════════════════ -->
-<div class="footer-container">
-    <a href="../gestione/strumenti.html" title="Vai a Strumenti">
-        ⚙ STRUMENTI AMMINISTRATIVI ⚙
-    </a>
-</div>
+    
+    
+    <a href="note.html" class="link-card note-card">
+    <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5 4h14v12l-4 4H5z"/>
+        <path d="M15 20v-4h4"/>
+        <path d="M8 9h8"/>
+        <path d="M8 13h5"/>
+    </svg>
+    <span>Note</span>
+</a>
 
     <!-- orologio e calendario rimosso
 <script>
