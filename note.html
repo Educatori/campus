@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Note Condivise</title>
+    <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+    <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
+    <link rel="icon" href="favicon.ico" sizes="any" type="image/x-icon">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <link rel="stylesheet" href="css/campus_hub.css">
+    <script>
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then(regs => {
+          regs.forEach(reg => { reg.unregister(); console.log('🗑️ SW deregistrato:', reg.scope); });
+        });
+        if ('caches' in window) caches.keys().then(keys => keys.forEach(k => caches.delete(k)));
+      }
+    </script>
+    <style>
+        body {
+            padding: 12px;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        .error {
+            color: var(--absent);
+            font-size: 0.82rem;
+            margin-top: 12px;
+            min-height: 1em;
+        }
+
+        .app-header {
+            background: var(--surface);
+            border: 1px solid var(--border-2);
+            padding: 14px 20px;
+            border-radius: var(--radius-xl);
+            margin-bottom: 16px;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .header-title { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+
+        .app-header h1 {
+            font-size: 1.4rem;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            background: linear-gradient(90deg, #ca8a04, #eab308);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .app-header h1 a {
+            background: inherit;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-decoration: none;
+        }
+
+        .button-group { display: flex; gap: 8px; }
+
+        .note-panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-left: 4px solid #eab308;
+            border-radius: var(--radius-lg);
+            padding: 16px;
+        }
+
+        .note-content {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .note-icon { font-size: 1.2rem; margin-top: 4px; }
+
+        .note-input {
+            flex: 1;
+            background: #fef9c3;
+            border: 1px solid rgba(202, 138, 4, 0.35);
+            border-radius: var(--radius-sm);
+            outline: none;
+            font-family: var(--font);
+            font-size: 0.9rem;
+            color: #422006;
+            caret-color: #a16207;
+            padding: 12px 14px;
+            resize: vertical;
+            min-height: 70vh;
+            line-height: 1.6;
+            transition: border-color var(--t), box-shadow var(--t);
+        }
+
+        .note-input:focus {
+            border-color: #ca8a04;
+            box-shadow: 0 0 0 3px rgba(234, 179, 8, 0.25);
+        }
+
+        .note-input::placeholder { color: #92702a; }
+
+        .clear-note-btn {
+            background: rgba(0,0,0,0.05);
+            border: 1px solid var(--border);
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            cursor: pointer;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all var(--t);
+            font-weight: bold;
+            flex-shrink: 0;
+            margin-top: 4px;
+            font-size: 0.82rem;
+        }
+
+        .clear-note-btn:hover {
+            background: rgba(220,38,38,0.15);
+            color: var(--absent);
+            border-color: var(--absent);
+        }
+
+        .save-status {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            font-family: var(--font-mono);
+            margin-top: 8px;
+            text-align: right;
+            min-height: 1em;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- GUARDIA file:// -->
+    <script>
+    (function () {
+        if (window.location.protocol !== 'file:') return;
+        document.addEventListener('DOMContentLoaded', function () {
+            document.body.innerHTML = `
+                <div style="position:fixed; inset:0; z-index:99999; display:flex; align-items:center; justify-content:center; background:#f0f4f8; padding:20px; font-family:system-ui,sans-serif;">
+                    <div style="background:#fff; border:1px solid rgba(0,0,0,0.14); border-radius:24px; box-shadow:0 8px 32px rgba(0,0,0,0.14); padding:36px 32px; max-width:420px; text-align:center;">
+                        <div style="font-size:2.5rem; margin-bottom:14px;">🌐</div>
+                        <h2 style="margin:0 0 10px; font-size:1.15rem; letter-spacing:0.05em; text-transform:uppercase; background:linear-gradient(90deg,#ca8a04,#eab308); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;">Note Condivise</h2>
+                        <p style="font-size:0.9rem; color:#0f172a; font-weight:600; line-height:1.55; margin:0 0 24px;">Questo modulo richiede una connessione a Internet per funzionare.</p>
+                        <a href="index.html" style="display:inline-block; padding:10px 20px; background:#e2e8f0; color:#334155; text-decoration:none; border-radius:8px; font-size:0.85rem; font-weight:700;">Torna a Index</a>
+                    </div>
+                </div>
+            `;
+        });
+    })();
+    </script>
+
+    <!-- LOGIN -->
+    <div id="loginScreen" class="login-container">
+        <h2>LOGIN</h2>
+        <p>Inserisci le credenziali per continuare</p>
+        <input type="email" id="email" placeholder="Email" autocomplete="username">
+        <input type="password" id="password" placeholder="Password" autocomplete="current-password">
+        <button type="button" id="loginBtn">ACCEDI</button>
+        <div id="loginError" class="error" role="alert"></div>
+    </div>
+
+    <!-- APP -->
+    <div id="appScreen" style="display:none;">
+        <div class="app-header">
+            <div class="header-title">
+                <h1><a href="index.html">📌 Note Condivise</a></h1>
+            </div>
+            <div class="button-group">
+                <button type="button" class="btn-app btn-app-danger" id="logoutBtn">Esci</button>
+            </div>
+        </div>
+
+        <div class="note-panel">
+            <div class="note-content">
+                <span class="note-icon">📌</span>
+                <textarea id="dailyNotes"
+                          aria-label="Note condivise"
+                          placeholder="Note condivise visibili a tutti gli utenti..."
+                          class="note-input" rows="20"></textarea>
+                <button type="button" id="clearNoteBtn"
+                        class="clear-note-btn" title="Svuota note">✕</button>
+            </div>
+            <div id="saveStatus" class="save-status" aria-live="polite"></div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase, ref, onValue, set } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+        import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { firebaseConfig } from './js/firebase-roomcloud-config.js';
+
+        const app  = initializeApp(firebaseConfig);
+        const db   = getDatabase(app);
+        const auth = getAuth(app);
+        // ⚠️ stesso nodo usato da roomcloud.html → note condivise
+        const noteRef = ref(db, 'note');
+
+        const loginScreen   = document.getElementById('loginScreen');
+        const appScreen     = document.getElementById('appScreen');
+        const loginError    = document.getElementById('loginError');
+        const loginBtn      = document.getElementById('loginBtn');
+        const emailInput    = document.getElementById('email');
+        const passwordInput = document.getElementById('password');
+        const noteTextarea  = document.getElementById('dailyNotes');
+        const clearNoteBtn  = document.getElementById('clearNoteBtn');
+        const logoutBtn     = document.getElementById('logoutBtn');
+        const saveStatus    = document.getElementById('saveStatus');
+
+        let unsubscribeNote = null;
+        let noteTimer = null;
+
+        function setSaveStatus(text) { saveStatus.textContent = text; }
+
+        async function eseguiLogin() {
+            const email    = emailInput.value.trim();
+            const password = passwordInput.value;
+            loginError.textContent = '';
+            loginBtn.disabled = true;
+            loginBtn.textContent = 'ACCESSO...';
+            try {
+                await signInWithEmailAndPassword(auth, email, password);
+            } catch (e) {
+                const messaggi = {
+                    'auth/user-not-found':         'Utente non trovato',
+                    'auth/wrong-password':         'Password errata',
+                    'auth/invalid-email':          'Email non valida',
+                    'auth/too-many-requests':      'Troppi tentativi, riprova più tardi',
+                    'auth/network-request-failed': 'Errore di rete',
+                    'auth/user-disabled':          'Account disabilitato',
+                };
+                loginError.textContent = messaggi[e.code] || 'Email o password non validi';
+            } finally {
+                loginBtn.disabled = false;
+                loginBtn.textContent = 'ACCEDI';
+            }
+        }
+
+        async function eseguiLogout() {
+            if (!confirm('Vuoi uscire?')) return;
+            await signOut(auth);
+        }
+
+        loginBtn.addEventListener('click', eseguiLogin);
+        emailInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') eseguiLogin(); });
+        passwordInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') eseguiLogin(); });
+        logoutBtn.addEventListener('click', eseguiLogout);
+
+        noteTextarea.addEventListener('input', () => {
+            clearTimeout(noteTimer);
+            setSaveStatus('Salvataggio...');
+            noteTimer = setTimeout(async () => {
+                try {
+                    await set(noteRef, noteTextarea.value);
+                    setSaveStatus('Salvato ✓');
+                    setTimeout(() => setSaveStatus(''), 2000);
+                } catch (e) {
+                    console.warn('❌ Salvataggio note:', e);
+                    setSaveStatus('Errore di salvataggio');
+                }
+            }, 600);
+        });
+
+        noteTextarea.addEventListener('blur', async () => {
+            clearTimeout(noteTimer);
+            try {
+                await set(noteRef, noteTextarea.value);
+                setSaveStatus('Salvato ✓');
+                setTimeout(() => setSaveStatus(''), 2000);
+            } catch (e) {
+                console.warn('❌ Salvataggio note (blur):', e);
+            }
+        });
+
+        clearNoteBtn.addEventListener('click', async () => {
+            if (!confirm('Svuotare le note condivise?')) return;
+            noteTextarea.value = '';
+            try {
+                await set(noteRef, '');
+                setSaveStatus('Note svuotate');
+                setTimeout(() => setSaveStatus(''), 2000);
+            } catch (e) {
+                console.warn('❌ Pulizia note:', e);
+            }
+        });
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                loginScreen.style.display = 'none';
+                appScreen.style.display   = 'block';
+
+                unsubscribeNote?.();
+                unsubscribeNote = onValue(noteRef, (snap) => {
+                    const testo = snap.exists() ? (snap.val() || '') : '';
+                    if (document.activeElement === noteTextarea) return;
+                    noteTextarea.value = testo;
+                });
+            } else {
+                unsubscribeNote?.();
+                unsubscribeNote = null;
+
+                loginScreen.style.display = 'block';
+                appScreen.style.display   = 'none';
+                emailInput.value = '';
+                passwordInput.value = '';
+                loginError.textContent = '';
+                noteTextarea.value = '';
+            }
+        });
+    </script>
+</body>
+</html>
