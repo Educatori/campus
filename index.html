@@ -273,6 +273,21 @@ h1 .titolo-link:focus-visible {
     .link-card:hover span { color: var(--text); }
 }
 
+    /* ─── Card Note (gialla, stile post-it) ─────────────────────── */
+.link-card.note-card svg {
+    stroke: #ca8a04;
+    filter: drop-shadow(0 0 8px rgba(234,179,8,0.30));
+}
+.link-card.note-card:hover svg {
+    stroke: #eab308;
+    filter: drop-shadow(0 0 12px rgba(234,179,8,0.55));
+}
+.link-card.note-card::after {
+    background: linear-gradient(90deg, transparent, #ca8a04, #eab308, transparent);
+}
+.link-card.note-card::before {
+    background: linear-gradient(120deg, transparent, rgba(234,179,8,0.12), transparent);
+}
 /*
   Come riattivare le card :
   - rimuovere la classe "disabled" dal tag <a>
@@ -324,25 +339,26 @@ h1 .titolo-link:focus-visible {
 
     <a href="campus_hub.html" class="link-card">
         <svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>
-        <span>HUB</span>
+        <span>Hub</span>
     </a>
-
-    <a href="../attivita/attivicampus.html" class="link-card">
+ 
+    <a href="note.html" class="link-card note-card">
     <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M6 4h12v16H6z"/>
-        <path d="M9 8h6"/>
-        <path d="M9 12h6"/>
-        <path d="M9 16h4"/>
+        <path d="M5 4h14v12l-4 4H5z"/>
+        <path d="M15 20v-4h4"/>
+        <path d="M8 9h8"/>
+        <path d="M8 13h5"/>
     </svg>
-    <span>Attività</span>
+    <span>Note</span>
 </a>
+    
 
     <a href="trasportini.html" class="link-card">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 21V3"/>
             <path d="M5 3H19"/>
         </svg>
-        <span>TRASPORTI</span>
+        <span>Trasporti</span>
     </a>
 
 </div>
