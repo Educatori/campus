@@ -358,7 +358,7 @@ header:not(.app-header) h1 {
 .note-toolbar-container {
     background: var(--surface);
     border: 1px solid var(--border);
-    border-left: 4px solid var(--accent-2);
+    border-left: 4px solid #eab308; /* era var(--accent-2) */
     border-radius: var(--radius-lg);
     margin-bottom: var(--gap-block);
     padding: var(--pad-block);
