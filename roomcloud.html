@@ -1,0 +1,1425 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Room Cloud</title>
+    
+    <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+    <link rel="stylesheet" href="css/campus_hub.css">
+  <!-- ===== FAVICON ===== -->
+    <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
+    <link rel="icon" href="favicon.ico" sizes="any" type="image/x-icon">
+    <link rel="apple-touch-icon" href="icon-192.png">
+<script>
+  // ── Pulizia: deregistra eventuali service worker precedenti ──
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistrations().then(registrations => {
+      registrations.forEach(reg => {
+        reg.unregister();
+        console.log('🗑️ Service worker deregistrato:', reg.scope);
+      });
+    });
+    // Svuota anche le cache lasciate dal vecchio SW
+    if ('caches' in window) {
+      caches.keys().then(keys => keys.forEach(k => caches.delete(k)));
+    }
+  }
+</script>
+    <style>
+        /* ─── LAYOUT ──────────────────────────────────────────── */
+        body {
+            padding: 12px;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+
+        .error {
+            color: var(--absent);
+            font-size: 0.82rem;
+            margin-top: 12px;
+            min-height: 1em;
+        }
+
+        /* ─── APP HEADER ──────────────────────────────────────── */
+        .app-header {
+            background: var(--surface);
+            border: 1px solid var(--border-2);
+            padding: 14px 20px;
+            border-radius: var(--radius-xl);
+            margin-bottom: 16px;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .header-title { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+
+        .app-header h1 {
+            font-size: 1.4rem;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            background: linear-gradient(90deg, var(--accent), var(--accent-2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .app-header h1 a {
+            background: inherit;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .current-date {
+            font-size: 0.78rem;
+            color: var(--text-2);
+            font-family: var(--font-mono);
+        }
+
+        .stats {
+            background: var(--accent-dim);
+            color: var(--accent);
+            border: 1px solid var(--accent-dim);
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            font-family: var(--font-mono);
+            letter-spacing: 0.03em;
+        }
+
+        .button-group { display: flex; gap: 8px; }
+
+        /* ─── NOTE non CONDIVISE ──────────────────────────────────── */
+        .note-toolbar-container {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-left: 4px solid #eab308; /* era var(--accent-2) */
+            border-radius: var(--radius-lg);
+            margin-bottom: 16px;
+            padding: 12px 16px;
+        }
+        .note-content {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+        .note-icon { font-size: 1.1rem; margin-top: 2px; }
+
+        /* Solo la textarea è gialla: il box resta bianco */
+        .note-input {
+            flex: 1;
+            background: #fef9c3;                        /* 🟡 post-it */
+            border: 1px solid rgba(202, 138, 4, 0.35);
+            border-radius: var(--radius-sm);
+            outline: none;
+            font-family: var(--font);
+            font-size: 0.85rem;
+            color: #422006;                             /* inchiostro scuro */
+            caret-color: #a16207;
+            padding: 8px 10px;
+            resize: vertical;
+            min-height: 48px;
+            line-height: 1.5;
+            transition: border-color var(--t), box-shadow var(--t);
+        }
+        .note-input:focus {
+            border-color: #ca8a04;
+            box-shadow: 0 0 0 3px rgba(234, 179, 8, 0.25);
+        }
+        .note-input::placeholder { color: #92702a; }
+
+        .clear-note-btn {
+            background: rgba(0,0,0,0.05);
+            border: 1px solid var(--border);
+            border-radius: 50%;
+            width: 28px;
+            height: 28px;
+            cursor: pointer;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all var(--t);
+            font-weight: bold;
+            flex-shrink: 0;
+            margin-top: 2px;
+            font-size: 0.8rem;
+        }
+        .clear-note-btn:hover {
+            background: rgba(220,38,38,0.15);
+            color: var(--absent);
+            border-color: var(--absent);
+        }
+
+        /* ─── GRIGLIA CAMERE ──────────────────────────────────── */
+        .rooms-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+            gap: 10px;
+        }
+
+        .room-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: var(--shadow-sm);
+            transition: border-color var(--t);
+        }
+
+        .room-card:hover { border-color: var(--border-2); }
+
+        .room-title {
+            background: var(--bg-3);
+            border-bottom: 1px solid var(--border);
+            color: var(--accent);
+            padding: 7px 10px;
+            font-size: 0.88rem;
+            font-weight: 700;
+            font-family: var(--font-mono);
+            letter-spacing: 0.08em;
+        }
+
+        .students-list { padding: 4px; }
+
+        /* ─── RIGA STUDENTE ───────────────────────────────────── */
+        .student-item {
+            padding: 7px 10px;
+            border-bottom: 1px solid var(--border);
+            cursor: pointer;
+            transition: background var(--t);
+            position: relative;
+            user-select: none;
+            background: transparent;
+            font-size: 0.82rem;
+            border-radius: 4px;
+            margin-bottom: 2px;
+        }
+
+        .student-item:last-child { border-bottom: none; margin-bottom: 0; }
+        .student-item:active { transform: scale(0.99); }
+        .student-item:hover { background: var(--surface-2); }
+
+        /* ← NUOVO: focus ring per navigazione da tastiera */
+.student-item:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+    background: var(--surface-2);
+}
+        /* Foresteria */
+        .student-item.foresteria-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .foresteria-input {
+            flex: 1;
+            padding: 4px 8px;
+            background: var(--bg-3);
+            border: 1px solid var(--border-2);
+            border-radius: var(--radius-sm);
+            color: var(--text);
+            font-size: 0.78rem;
+            font-family: var(--font);
+            outline: none;
+        }
+
+        .foresteria-input::placeholder { color: var(--text-muted); }
+        .foresteria-input:focus { border-color: var(--accent); }
+
+        .student-name {
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: var(--text);
+            white-space: nowrap;
+        }
+
+        .student-class {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            font-family: var(--font-mono);
+            margin-top: 1px;
+        }
+
+        /* ─── STATI STUDENTE ──────────────────────────────────── */
+        .student-status {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 0.68rem;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 10px;
+            letter-spacing: 0.03em;
+        }
+
+        /* Stand-by: ambra */
+        .student-item.stato-assente {
+            background: var(--lab-dim);
+            border-left: 3px solid var(--lab);
+        }
+        .student-item.stato-assente:hover { background: var(--lab-dim); filter: brightness(1.08); }
+        .status-assente { background: var(--lab-dim); color: var(--lab); }
+
+        /* Assente: rosso */
+        .student-item.stato-confermato {
+            background: var(--absent-dim);
+            border-left: 3px solid var(--absent);
+        }
+        .student-item.stato-confermato:hover { background: var(--absent-dim); filter: brightness(1.08); }
+        .status-confermato { background: var(--absent-dim); color: var(--absent); }
+
+        /* Attività: teal */
+        .student-item.stato-attivita {
+            background: var(--accent-2-dim);
+            border-left: 3px solid var(--accent-2);
+        }
+        .student-item.stato-attivita:hover { background: var(--accent-2-dim); filter: brightness(1.08); }
+        .status-attivita { background: var(--accent-2-dim); color: var(--accent-2); }
+
+        /* Foresteria occupata: blu */
+        .foresteria-occupato {
+            background: var(--accent-dim);
+            border-left: 3px solid var(--accent);
+        }
+
+        /* Note */
+        .student-item.nota-row {
+            background: var(--accent-2-dim);
+            border-left: 3px solid var(--accent-2);
+            cursor: default;
+            font-style: italic;
+            color: var(--accent-2);
+        }
+
+        /* ─── ROOM 112: legenda statica ───────────────────────── */
+        .student-item.nota-room112 {
+            background: var(--lab-dim);
+            border-left: 3px solid var(--lab);
+            padding: 6px 10px;
+            cursor: default;
+            font-size: 0.72rem;
+            line-height: 1.45;
+        }
+
+        .nota-room112-legenda {
+            font-style: italic;
+            color: var(--lab);
+            font-weight: 600;
+        }
+
+        .nota-room112-edu {
+            font-weight: 700;
+            color: var(--lab);
+            margin-top: 4px;
+            letter-spacing: 0.03em;
+            font-size: 0.72rem;
+            font-style: italic;
+        }
+
+        /* ─── MODALE ──────────────────────────────────────────── */
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15,23,42,0.55);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(4px);
+        }
+
+        .modal-content {
+            background: var(--surface);
+            border: 1px solid var(--border-2);
+            border-radius: var(--radius-xl);
+            padding: 24px 20px;
+            max-width: 320px;
+            width: 90%;
+            text-align: center;
+            box-shadow: var(--shadow-lg);
+        }
+
+        #modalMessage,
+        #confirmMessage {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 18px;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .modal-btn {
+            padding: 9px 16px;
+            border: none;
+            border-radius: var(--radius);
+            cursor: pointer;
+            font-family: var(--font);
+            font-weight: 700;
+            font-size: 0.8rem;
+            transition: all var(--t);
+            letter-spacing: 0.02em;
+        }
+
+        .modal-btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+        
+        .modal-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+        .modal-btn-standby {
+            background: var(--lab-dim);
+            color: var(--lab);
+            border: 1px solid var(--lab-dim);
+        }
+        .modal-btn-assente {
+            background: var(--absent-dim);
+            color: var(--absent);
+            border: 1px solid var(--absent-dim);
+        }
+        .modal-btn-attivita {
+            background: var(--accent-2-dim);
+            color: var(--accent-2);
+            border: 1px solid var(--accent-2-dim);
+        }
+        .modal-btn-cancel {
+            background: var(--surface-2);
+            color: var(--text-2);
+            border: 1px solid var(--border-2);
+        }
+        .modal-btn-confirm {
+            background: var(--absent-dim);
+            color: var(--absent);
+            border: 1px solid var(--absent-dim);
+        }
+
+        /* la conferma deve stare sopra l'altra modale */
+        #confirmModal { z-index: 1100; }
+
+        /* ─── PRINT TIMESTAMP ─────────────────────────────────── */
+        .print-timestamp { display: none; }
+
+        /* ─── STAMPA (scala di grigi, minimale) ───────────────── */
+        @media print {
+            @page { size: A4 portrait; margin: 6mm; }
+
+            body {
+                padding: 0;
+                background: white !important;
+                color: black !important;
+                zoom: 0.85;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .button-group, .modal, .login-container,
+            .note-toolbar-container { display: none !important; }
+
+            .app-header {
+                background: white !important;
+                border: none !important;
+                border-bottom: 1px solid #999 !important;
+                box-shadow: none !important;
+                padding: 4px 6px;
+                margin-bottom: 6px;
+                border-radius: 0 !important;
+            }
+
+            .app-header h1 {
+                background: none !important;
+                -webkit-text-fill-color: #000 !important;
+                color: #000 !important;
+            }
+
+            .current-date { color: #444 !important; }
+
+            .stats {
+                background: #e5e5e5 !important;
+                color: #000 !important;
+                border-color: #999 !important;
+            }
+
+            .rooms-grid {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 4px;
+            }
+
+            .room-card {
+                background: white !important;
+                border: 1px solid #888 !important;
+                box-shadow: none !important;
+                break-inside: avoid;
+                border-radius: 3px !important;
+            }
+
+            .room-title {
+                background: #d0d0d0 !important;
+                border-bottom: 1px solid #888 !important;
+                color: #000 !important;
+                padding: 3px 6px;
+                font-size: 9px;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .student-item {
+                padding: 3px 4px;
+                break-inside: avoid;
+                border-bottom-color: #ddd !important;
+                background: white !important;
+                border-radius: 0 !important;
+                margin-bottom: 0 !important;
+            }
+
+            /* ── Stand-by: grigio chiaro + bordo solido ── */
+            .student-item.stato-assente {
+                background: #e8e8e8 !important;
+                border-left: 3px solid #000 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            /* ── Assente: grigio scuro + bordo tratteggiato ── */
+            .student-item.stato-confermato {
+                background: #bfbfbf !important;
+                border-left: 3px dashed #000 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            /* ── Attività: grigio medio + bordo puntinato ── */
+            .student-item.stato-attivita {
+                background: #d9d9d9 !important;
+                border-left: 3px dotted #000 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            /* ── Foresteria: quasi bianco + bordo doppio ── */
+            .foresteria-occupato {
+                background: #f2f2f2 !important;
+                border-left: 6px double #000 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .student-name { font-size: 9.5px; color: #000 !important; }
+            .student-class { font-size: 7px; color: #444 !important; }
+
+            .student-status {
+                font-size: 7px;
+                background: white !important;
+                color: #000 !important;
+                border: 1px solid #000 !important;
+                font-weight: 700;
+            }
+
+            .foresteria-input {
+                border: none !important;
+                background: transparent !important;
+                color: #000 !important;
+                padding: 0;
+            }
+
+            .print-timestamp {
+                display: block;
+                text-align: right;
+                font-size: 9px;
+                color: #444;
+                margin-top: 16px;
+                border-top: 1px solid #999;
+                padding-top: 4px;
+            }
+
+            /* ── Legenda 112: sfondo chiaro, testo nero ── */
+            .student-item.nota-room112 {
+                background: #e8e8e8 !important;
+                border-left: 3px solid #000 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .nota-room112-legenda,
+            .nota-room112-edu {
+                color: #000 !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+       <!-- ============================================================
+         GUARDIA: roomcloud.html richiede un server HTTP
+         Blocca il rendering se la pagina è aperta via file://
+         ============================================================ -->
+    <script>
+    (function () {
+        if (window.location.protocol !== 'file:') return;
+
+        document.addEventListener('DOMContentLoaded', function () {
+            document.body.innerHTML = `
+                <div style="
+                    position:fixed; inset:0; z-index:99999;
+                    display:flex; align-items:center; justify-content:center;
+                    background:var(--bg,#f0f4f8);
+                    background-image:radial-gradient(ellipse 80% 50% at 50% -10%, rgba(37,99,235,0.12), transparent);
+                    font-family:var(--font,'Segoe UI',system-ui,sans-serif;
+                    padding:20px;
+                ">
+                    <div style="
+                        display:block;
+                        background:var(--surface,#fff);
+                        border:1px solid var(--border-2,#00000024);
+                        border-radius:var(--radius-xl,24px);
+                        box-shadow:var(--shadow-lg,0 8px 32px rgba(0,0,0,0.14));
+                        padding:36px 32px;
+                        max-width:420px;
+                        width:100%;
+                        text-align:center;
+                        color:inherit;
+                    ">
+                        <div style="font-size:2.5rem; line-height:1; margin-bottom:14px;">🌐</div>
+
+                        <h2 style="
+                            margin:0 0 10px 0;
+                            font-size:1.15rem;
+                            letter-spacing:0.05em;
+                            text-transform:uppercase;
+                            background:linear-gradient(90deg,#2563eb,#0d9488);
+                            -webkit-background-clip:text;
+                            background-clip:text;
+                            -webkit-text-fill-color:transparent;
+                        ">Room Cloud</h2>
+
+                        <p style="
+                            font-size:0.9rem;
+                            color:var(--text,#0f172a);
+                            font-weight:600;
+                            line-height:1.55;
+                            margin:0 0 24px 0;
+                        ">
+                            Questo modulo richiede una connessione a Internet per funzionare.<br>
+                            Se sei su un dispositivo locale, usa la versione offline.
+                        </p>
+
+                        <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+                            <a href="index.html" style="
+                                display:inline-block;
+                                padding:10px 20px;
+                                background:#e2e8f0;
+                                color:#334155;
+                                text-decoration:none;
+                                border-radius:8px;
+                                font-size:0.85rem;
+                                font-weight:700;
+                                transition: background 0.2s;
+                            ">Torna a Index</a>
+                            
+                            <a href="offline/roomlocale.html" style="
+                                display:inline-block;
+                                padding:10px 20px;
+                                background:#2563eb;
+                                color:#ffffff;
+                                text-decoration:none;
+                                border-radius:8px;
+                                font-size:0.85rem;
+                                font-weight:700;
+                                transition: background 0.2s;
+                                box-shadow: 0 4px 12px rgba(37,99,235,0.3);
+                            ">Apri Room Locale</a>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+    })();
+    </script>
+
+    <!-- LOGIN -->
+    <div id="loginScreen" class="login-container">
+       
+        <h2>LOGIN</h2>
+        <p>Inserisci le credenziali per continuare</p>
+        <input type="email" id="email" placeholder="Email" autocomplete="username">
+        <input type="password" id="password" placeholder="Password" autocomplete="current-password">
+        <button type="button" id="loginBtn">ACCEDI</button>
+        <div id="loginError" class="error" role="alert"></div>
+    </div>
+
+    <!-- APP -->
+    <div id="appScreen" style="display:none;">
+        <div class="app-header">
+            <div class="header-title">
+                <h1><a href="index.html">Room Cloud</a></h1>
+                <span id="currentDate" class="current-date"></span>
+                <span id="lastResetDate" class="current-date" style="color: var(--btn-reset); font-size: 0.73rem;"></span>
+            </div>
+            <div class="stats" id="statsForesteria">Posti liberi: —</div>
+            <div class="button-group">
+                <button type="button" class="btn-app btn-app-primary"   id="stampaBtn">Stampa</button>
+                <button type="button" class="btn-app btn-app-secondary" id="resetBtn">Reset</button>
+                <button type="button" class="btn-app btn-app-danger"    id="logoutBtn">Esci</button>
+            </div>
+        </div>
+
+        <!-- ── NOTE NON CONDIVISE ─────────────────────────────────── -->
+        <div class="note-toolbar-container">
+            <div class="note-content">
+                <span class="note-icon">📌</span>
+                <textarea id="dailyNotes"
+          placeholder="Note locali (salvate solo su questo dispositivo)..."
+          class="note-input" rows="4"></textarea>
+                <button type="button" id="clearNoteBtn"
+                        class="clear-note-btn" title="Svuota note">✕</button>
+            </div>
+        </div>
+
+        <div id="roomsGrid" class="rooms-grid"></div>
+    </div>
+
+    <!-- Timestamp di stampa -->
+    <div id="printTimestamp" class="print-timestamp"></div>
+
+    <!-- MODALE AZIONE -->
+    <div id="actionModal" class="modal" role="dialog" aria-modal="true"
+         aria-labelledby="modalMessage" aria-describedby="modalDescription">
+        <div class="modal-content">
+            <p id="modalMessage">Scegli azione</p>
+            <p id="modalDescription" class="sr-only">
+                Premi Tab per navigare tra le opzioni. Invio per confermare, Esc per annullare.
+            </p>
+            <div class="modal-buttons">
+                <button type="button" id="modalStandbyBtn"  class="modal-btn modal-btn-standby">❓ STAND-BY</button>
+                <button type="button" id="modalAssenteBtn"  class="modal-btn modal-btn-assente">❌ ASSENTE</button>
+                <button type="button" id="modalAttivitaBtn" class="modal-btn modal-btn-attivita">⚙️ ATTIVITÀ</button>
+                <button type="button" id="modalCancelBtn"   class="modal-btn modal-btn-cancel">↪️ ANNULLA</button>
+            </div>
+        </div>
+    </div>
+
+     <!-- MODALE CONFERMA -->
+    <div id="confirmModal" class="modal" role="dialog" aria-modal="true"
+         aria-labelledby="confirmMessage" aria-describedby="confirmDescription">
+        <div class="modal-content">
+            <p id="confirmMessage">Sei sicuro?</p>
+            <p id="confirmDescription" class="sr-only">
+                Premi Invio per confermare, Esc per annullare.
+            </p>
+            <div class="modal-buttons">
+                <button type="button" id="confirmNoBtn"  class="modal-btn modal-btn-cancel">↪️ ANNULLA</button>
+                <button type="button" id="confirmYesBtn" class="modal-btn modal-btn-confirm">✔️ CONFERMA</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase, ref, onValue, set, get } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+        import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { firebaseConfig } from './js/firebase-roomcloud-config.js';
+
+        const app  = initializeApp(firebaseConfig);
+        const db   = getDatabase(app);
+        const auth = getAuth(app);
+
+        /* ── Stato locale ─────────────────────────────────────── */
+        let studentiData = [];
+        let assenzeData  = {};
+        let pendingResolve = null;
+        
+        /* ── FOCUS TRAP — utility riutilizzabile per le modali ──── */
+
+// Salva l'elemento che aveva il focus prima di aprire una modale
+let _focusPrecedente = null;
+
+const FOCUSABILI = [
+    'a[href]',
+    'button:not([disabled])',
+    'input:not([disabled])',
+    'select:not([disabled])',
+    'textarea:not([disabled])',
+    '[tabindex]:not([tabindex="-1"])'
+].join(',');
+
+function getFocusabili(container) {
+    return Array.from(container.querySelectorAll(FOCUSABILI))
+        .filter(el => el.offsetParent !== null);  // visibile
+}
+
+function attivaFocusTrap(modalEl) {
+    _focusPrecedente = document.activeElement;
+
+    const focusabili = getFocusabili(modalEl);
+    if (focusabili.length > 0) {
+        // Focus sul primo elemento dopo il render
+        requestAnimationFrame(() => focusabili[0].focus());
+    }
+
+    const handler = (e) => {
+        if (e.key !== 'Tab') return;
+        const items = getFocusabili(modalEl);
+        if (items.length === 0) return;
+
+        const primo = items[0];
+        const ultimo = items[items.length - 1];
+
+        if (e.shiftKey) {
+            if (document.activeElement === primo) {
+                e.preventDefault();
+                ultimo.focus();
+            }
+        } else {
+            if (document.activeElement === ultimo) {
+                e.preventDefault();
+                primo.focus();
+            }
+        }
+    };
+
+    modalEl.addEventListener('keydown', handler);
+    modalEl._focusTrapHandler = handler;
+}
+
+function disattivaFocusTrap(modalEl) {
+    if (modalEl._focusTrapHandler) {
+        modalEl.removeEventListener('keydown', modalEl._focusTrapHandler);
+        delete modalEl._focusTrapHandler;
+    }
+    if (_focusPrecedente && typeof _focusPrecedente.focus === 'function') {
+        _focusPrecedente.focus();
+    }
+    _focusPrecedente = null;
+}
+        
+
+        let unsubscribeAnagrafica = null;
+        let unsubscribeAssenze    = null;
+        let unsubscribeLastReset  = null;
+        
+
+        /* ── Riferimenti DOM ──────────────────────────────────── */
+        const lastResetDateSpan = document.getElementById('lastResetDate');
+        const loginScreen     = document.getElementById('loginScreen');
+        const appScreen       = document.getElementById('appScreen');
+        const loginError      = document.getElementById('loginError');
+        const loginBtn        = document.getElementById('loginBtn');
+        const emailInput      = document.getElementById('email');
+        const passwordInput   = document.getElementById('password');
+        const roomsGrid       = document.getElementById('roomsGrid');
+        const statsForesteria = document.getElementById('statsForesteria');
+        const modal           = document.getElementById('actionModal');
+        const modalMessage    = document.getElementById('modalMessage');
+        const standbyBtn      = document.getElementById('modalStandbyBtn');
+        const assenteBtn      = document.getElementById('modalAssenteBtn');
+        const attivitaBtn     = document.getElementById('modalAttivitaBtn');
+        const cancelBtn       = document.getElementById('modalCancelBtn');
+        const currentDateSpan = document.getElementById('currentDate');
+        const stampaBtn       = document.getElementById('stampaBtn');
+        const resetBtn        = document.getElementById('resetBtn');
+        const logoutBtn       = document.getElementById('logoutBtn');
+
+        /* ── Riferimenti DOM: note (locali, offline) ──────────── */
+        const noteTextarea     = document.getElementById('dailyNotes');
+        const clearNoteBtn     = document.getElementById('clearNoteBtn');
+        const NOTE_STORAGE_KEY = 'roomcloud_note_offline';
+
+        /* ── Riferimenti DOM: modale conferma ─────────────────── */
+        const confirmModal   = document.getElementById('confirmModal');
+        const confirmMessage = document.getElementById('confirmMessage');
+        const confirmYesBtn  = document.getElementById('confirmYesBtn');
+        const confirmNoBtn   = document.getElementById('confirmNoBtn');
+
+        /* ── Data corrente in header ──────────────────────────── */
+        function updateCurrentDate() {
+            const now = new Date();
+            const options = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+            const formatted = now.toLocaleDateString('it-IT', options);
+            currentDateSpan.textContent = `| ${formatted.charAt(0).toUpperCase() + formatted.slice(1)}`;
+        }
+        updateCurrentDate();
+
+        /* ── Modale azione studente ───────────────────────────── */
+       function showChoiceDialog(studentName) {
+    modalMessage.textContent = `Scegli stato per ${studentName}`;
+    modal.style.display = 'flex';
+    attivaFocusTrap(modal);
+    return new Promise((resolve) => { pendingResolve = resolve; });
+}
+
+function closeModal(resolveValue = null) {
+    modal.style.display = 'none';
+    disattivaFocusTrap(modal);
+    if (pendingResolve) { pendingResolve(resolveValue); pendingResolve = null; }
+}
+        
+        standbyBtn.addEventListener('click',  () => closeModal('standby'));
+        assenteBtn.addEventListener('click',  () => closeModal('assente'));
+        attivitaBtn.addEventListener('click', () => closeModal('attivita'));
+        cancelBtn.addEventListener('click',   () => closeModal(null));
+        modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(null); });
+
+        /* ── Modale conferma generica ─────────────────────────── */
+        let pendingConfirm = null;
+
+        function showConfirmDialog(message) {
+    confirmMessage.textContent = message;
+    confirmModal.style.display = 'flex';
+    attivaFocusTrap(confirmModal);
+    return new Promise((resolve) => { pendingConfirm = resolve; });
+}
+
+function closeConfirm(result) {
+    confirmModal.style.display = 'none';
+    disattivaFocusTrap(confirmModal);
+    if (pendingConfirm) { pendingConfirm(result); pendingConfirm = null; }
+}
+
+        confirmYesBtn.addEventListener('click', () => closeConfirm(true));
+        confirmNoBtn.addEventListener('click',  () => closeConfirm(false));
+        confirmModal.addEventListener('click', (e) => {
+            if (e.target === confirmModal) closeConfirm(false);
+        });
+
+        /* ── ESC: chiude la modale in primo piano ─────────────── */
+        document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (confirmModal.style.display === 'flex') {
+        e.stopPropagation();
+        closeConfirm(false);
+        return;
+    }
+    if (modal.style.display === 'flex') {
+        e.stopPropagation();
+        closeModal(null);
+    }
+});
+
+        /* ── Utility ID studente ──────────────────────────────── */
+        function getStudentId(studente, room) {
+            return `${studente.cognome}_${studente.nome}_${room}`
+                .replace(/[^a-zA-Z0-9_-]/g, '_');
+        }
+
+        /* ── Scritture Firebase ───────────────────────────────── */
+        async function setStatoStudente(id, scelta) {
+            if (scelta === null) return;
+            const statoCorrente = assenzeData[id] || {};
+            let isAlreadyActive = false;
+            if (scelta === 'standby'  && statoCorrente.assente)    isAlreadyActive = true;
+            if (scelta === 'assente'  && statoCorrente.confermato) isAlreadyActive = true;
+            if (scelta === 'attivita' && statoCorrente.attivita)   isAlreadyActive = true;
+
+            let nuovoStato = isAlreadyActive
+                ? null
+                : { assente: false, confermato: false, attivita: false };
+
+            if (!isAlreadyActive) {
+                if (scelta === 'standby')  nuovoStato.assente    = true;
+                if (scelta === 'assente')  nuovoStato.confermato = true;
+                if (scelta === 'attivita') nuovoStato.attivita   = true;
+            }
+
+            try {
+                await set(ref(db, `assenze/${id}`), nuovoStato);
+            } catch (err) {
+                console.error('Errore setStatoStudente:', err);
+                alert('Impossibile salvare lo stato. Riprova.');
+            }
+        }
+
+        async function salvaForesteria(id, nome) {
+            try {
+                await set(ref(db, `assenze/${id}`), nome.trim()
+                    ? { occupato: true, nomeOccupante: nome.trim() }
+                    : null);
+            } catch (err) {
+                console.error('Errore salvaForesteria:', err);
+                alert('Impossibile salvare l\'ospite. Riprova.');
+            }
+        }
+
+        /* ── Login / Logout ───────────────────────────────────── */
+        async function eseguiLogin() {
+            const email    = emailInput.value.trim();
+            const password = passwordInput.value;
+
+            loginError.textContent = '';
+            loginBtn.disabled = true;
+            loginBtn.textContent = 'ACCESSO...';
+
+            try {
+                await signInWithEmailAndPassword(auth, email, password);
+            } catch (e) {
+                const messaggi = {
+                    'auth/user-not-found':        'Utente non trovato',
+                    'auth/wrong-password':        'Password errata',
+                    'auth/invalid-email':         'Email non valida',
+                    'auth/too-many-requests':     'Troppi tentativi, riprova più tardi',
+                    'auth/network-request-failed':'Errore di rete',
+                    'auth/user-disabled':         'Account disabilitato',
+                };
+                loginError.textContent = messaggi[e.code] || 'Email o password non validi';
+            } finally {
+                loginBtn.disabled = false;
+                loginBtn.textContent = 'ACCEDI';
+            }
+        }
+
+        async function eseguiLogout() {
+            const conferma = await showConfirmDialog('Vuoi uscire?');
+            if (conferma) await signOut(auth);
+        }
+
+        /* ── Reset assenze ────────────────────────────────────── */
+        async function resetAssenze() {
+            const conferma = await showConfirmDialog(
+                'Resetta tutte le voci stand-by, assente, attività e contenuto foresterie'
+            );
+            if (!conferma) return;
+
+            let snapshot;
+            try {
+                snapshot = await get(ref(db, 'assenze'));
+            } catch (err) {
+                console.error('Errore lettura assenze:', err);
+                alert('Impossibile leggere i dati. Riprova.');
+                return;
+            }
+
+            if (!snapshot.exists()) {
+                alert('Nessuna registrazione presente.');
+                return;
+            }
+
+            try {
+                await set(ref(db, 'assenze'), null);
+            } catch (err) {
+                console.error('Errore reset assenze:', err);
+                alert('Impossibile completare il reset. Riprova.');
+                return;
+            }
+
+            try {
+                await set(ref(db, 'ultimoReset'), new Date().toISOString());
+            } catch (err) {
+                console.warn('Reset eseguito, ma timestamp non salvato:', err);
+            }
+        }
+
+        /* ── Stampa ───────────────────────────────────────────── */
+        function stampaReport() {
+            const ora  = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+            const data = new Date().toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' });
+            document.getElementById('printTimestamp').textContent = `Aggiornamento ${data} ore ${ora}`;
+            window.print();
+        }
+
+        /* ── Costruzione riga studente ────────────────────────── */
+        function creaStudenteElement(studente, room) {
+            const id          = getStudentId(studente, room);
+            const stato       = assenzeData[id] || {};
+            const isForesteria = studente.classe === 'Foresteria';
+            const isNota       = studente.cognome === 'NOTE';
+            const isRoom112    = String(room) === '112';
+
+            const div = document.createElement('div');
+            div.className = 'student-item';
+
+            /* ── ROOM 112: legenda statica ── */
+            if (isRoom112) {
+                div.className += ' nota-room112';
+                const isEducatore = studente.tipo === 'educatore'
+                    || studente.cognome === '• EDUCATORE • e • NOTTURNO •';
+                // Riconosce la nota (numero di telefono) tramite tipo "nota"
+                const isNota112 = studente.tipo === 'nota';
+
+                if (isEducatore) {
+                    div.innerHTML = `<div class="nota-room112-edu">• EDUCATORE • e • NOTTURNO •</div>`;
+                } else if (isNota112) {
+                    // Mostra il contenuto della nota (es. 📞3296594920)
+                    div.innerHTML = `<div class="nota-room112-legenda">${studente.nome}</div>`;
+                } else {
+                    div.innerHTML = `
+                        <div class="nota-room112-legenda">Note:</div>
+                        <div class="nota-room112-legenda">🟡 Stand-by &nbsp; 🔴 Assente</div>
+                        <div class="nota-room112-legenda">🟢 Attività &nbsp; 🔵 Foresteria</div>
+                    `;
+                }
+                return div;
+            }
+
+            /* ── NOTE generiche ── */
+            if (isNota) {
+                div.className += ' nota-row';
+                div.innerHTML = `<div class="student-name">${studente.nome}</div>`;
+                return div;
+            }
+
+            /* ── FORESTERIA ── */
+                    if (isForesteria) {
+                div.className = `student-item foresteria-row ${stato.occupato ? 'foresteria-occupato' : ''}`;
+                div.dataset.foresteriaId = id;   // ← NUOVO: identificatore univoco
+
+                const nomeSpan = document.createElement('span');
+                nomeSpan.className = 'student-name';
+                nomeSpan.textContent = `Foresteria ${studente.nome}`;
+
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.className = 'foresteria-input';
+                input.placeholder = 'Nome ospite...';
+                input.value = stato.nomeOccupante || '';
+
+                let debounceTimer = null;
+                input.addEventListener('input', (e) => {
+                    clearTimeout(debounceTimer);
+                    const value = e.target.value;
+                    debounceTimer = setTimeout(() => salvaForesteria(id, value), 600);
+                });
+
+                input.addEventListener('blur', (e) => {
+                    clearTimeout(debounceTimer);
+                    salvaForesteria(id, e.target.value);
+                });
+
+                div.appendChild(nomeSpan);
+                div.appendChild(input);
+                return div;
+            }
+
+            /* ── STUDENTE NORMALE ── */
+            if (stato.assente)    div.classList.add('stato-assente');
+            if (stato.confermato) div.classList.add('stato-confermato');
+            if (stato.attivita)   div.classList.add('stato-attivita');
+
+            let statusHtml = '';
+            if (stato.assente)    statusHtml = '<div class="student-status status-assente">❓ STAND-BY</div>';
+            if (stato.confermato) statusHtml = '<div class="student-status status-confermato">❌ ASSENTE</div>';
+            if (stato.attivita)   statusHtml = '<div class="student-status status-attivita">⚙️ ATTIVITÀ</div>';
+
+                        div.innerHTML = `
+                <div class="student-name">${studente.cognome} ${studente.nome}</div>
+                <div class="student-class">${studente.classe}</div>
+                ${statusHtml}
+            `;
+
+           
+            div.setAttribute('role', 'button');
+            div.setAttribute('tabindex', '0');
+            div.dataset.studentId = id;
+            div.dataset.nomeCompleto = studente.cognome + ' ' + (studente.nome || '');
+            div.dataset.classe = studente.classe || '';
+            
+            const statoLabel = stato.assente    ? 'stand-by'
+                             : stato.confermato ? 'assente'
+                             : stato.attivita   ? 'attività'
+                             : 'presente';
+            div.setAttribute('aria-label',
+                `${studente.cognome} ${studente.nome}, classe ${studente.classe}, ${statoLabel}`);
+
+            // Click (mouse o attivato da tastiera)
+            const apriModaleStudente = async () => {
+                const scelta = await showChoiceDialog(`${studente.cognome} ${studente.nome}`);
+                if (scelta !== null) setStatoStudente(id, scelta);
+            };
+
+            div.addEventListener('click', async (e) => {
+                if (e.target.tagName === 'INPUT') return;
+                await apriModaleStudente();
+            });
+
+            // ← NUOVO: Enter e Space attivano come un vero pulsante
+            div.addEventListener('keydown', async (e) => {
+                if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+                    e.preventDefault();
+                    await apriModaleStudente();
+                }
+            });
+
+            return div;
+        }
+
+        /* ── Rendering griglia ────────────────────────────────── */
+       function generaGriglia() {
+    if (!studentiData.length) return;
+
+    // ── 1. Cattura il focus corrente PRIMA di ricostruire ──
+    const focused = document.activeElement;
+    let focusInfo = null;
+
+    if (focused) {
+        // Caso A: input foresteria
+        if (focused.classList.contains('foresteria-input')) {
+            const row = focused.closest('.student-item');
+            if (row && row.dataset.foresteriaId) {
+                focusInfo = {
+                    type: 'foresteria',
+                    id: row.dataset.foresteriaId,
+                    selectionStart: focused.selectionStart,
+                    selectionEnd: focused.selectionEnd,
+                };
+            }
+        }
+        // Caso B: card studente
+        else if (focused.dataset && focused.dataset.studentId) {
+            focusInfo = {
+                type: 'studente',
+                id: focused.dataset.studentId,
+            };
+        }
+    }
+
+    // ── 2. Ricostruzione DOM ──
+    const stanze = {};
+    let fTot = 0, fOcc = 0;
+
+    studentiData.forEach(s => {
+        if (!stanze[s.room]) stanze[s.room] = [];
+        stanze[s.room].push(s);
+        if (s.classe === 'Foresteria') {
+            fTot++;
+            if (assenzeData[getStudentId(s, s.room)]?.occupato) fOcc++;
+        }
+    });
+
+    statsForesteria.textContent = `Posti liberi: ${fTot - fOcc}/${fTot}`;
+    roomsGrid.innerHTML = '';
+
+    Object.keys(stanze)
+        .sort((a, b) => Number(a) - Number(b))
+        .forEach(room => {
+            const card = document.createElement('div');
+            card.className = 'room-card';
+            card.dataset.room = room;
+
+            const title = document.createElement('div');
+            title.className = 'room-title';
+            title.textContent = room;
+            card.appendChild(title);
+
+            const list = document.createElement('div');
+            list.className = 'students-list';
+            stanze[room].forEach(s => list.appendChild(creaStudenteElement(s, room)));
+            card.appendChild(list);
+            roomsGrid.appendChild(card);
+        });
+
+    // ── 3. Ripristina il focus DOPO la ricostruzione ──
+    if (focusInfo) {
+        if (focusInfo.type === 'foresteria') {
+            const row = roomsGrid.querySelector(
+                `[data-foresteria-id="${CSS.escape(focusInfo.id)}"]`
+            );
+            const input = row ? row.querySelector('.foresteria-input') : null;
+            if (input) {
+                input.focus();
+                try {
+                    input.setSelectionRange(focusInfo.selectionStart, focusInfo.selectionEnd);
+                } catch (e) { /* setSelectionRange può fallire su type=text in alcuni browser */ }
+            }
+        } else if (focusInfo.type === 'studente') {
+            const target = roomsGrid.querySelector(
+                `[data-student-id="${CSS.escape(focusInfo.id)}"]`
+            );
+            if (target && typeof target.focus === 'function') target.focus();
+        }
+    }
+}
+
+                /* ── AGGIORNAMENTO INCREMENTALE ──
+           Chiamato da onValue(assenze): aggiorna solo le card cambiate
+           senza ricostruire tutta la griglia. */
+        function aggiornaCardModificate() {
+            // Se la griglia non è ancora stata costruita, fai rebuild completo
+            if (!roomsGrid.children.length) {
+                generaGriglia();
+                return;
+            }
+
+            // ── 1. Aggiorna ogni card esistente ──
+            roomsGrid.querySelectorAll('.student-item[data-student-id]').forEach(function(card) {
+                const id = card.dataset.studentId;
+                const stato = assenzeData[id] || {};
+
+                // Classi di stato
+                card.classList.remove('stato-assente', 'stato-confermato', 'stato-attivita');
+                if (stato.assente)    card.classList.add('stato-assente');
+                if (stato.confermato) card.classList.add('stato-confermato');
+                if (stato.attivita)   card.classList.add('stato-attivita');
+
+                // Label di stato
+                let statusHtml = '';
+                if (stato.assente)    statusHtml = '<div class="student-status status-assente">❓ STAND-BY</div>';
+                if (stato.confermato) statusHtml = '<div class="student-status status-confermato">❌ ASSENTE</div>';
+                if (stato.attivita)   statusHtml = '<div class="student-status status-attivita">⚙️ ATTIVITÀ</div>';
+
+                // Rimuovi eventuale status precedente
+                const oldStatus = card.querySelector('.student-status');
+                if (oldStatus) oldStatus.remove();
+
+                // Aggiungi nuovo status se presente
+                if (statusHtml) card.insertAdjacentHTML('beforeend', statusHtml);
+
+                // Aggiorna aria-label
+                const nomeCompleto = (card.dataset.nomeCompleto || '').trim();
+                const classe = (card.dataset.classe || '').trim();
+                const statoLabel = stato.assente    ? 'stand-by'
+                                 : stato.confermato ? 'assente'
+                                 : stato.attivita   ? 'attività'
+                                 : 'presente';
+                if (nomeCompleto) {
+                    card.setAttribute('aria-label',
+                        nomeCompleto + (classe ? ', classe ' + classe : '') + ', ' + statoLabel);
+                }
+            });
+
+            // ── 2. Aggiorna stats foresteria ──
+            let fTot = 0, fOcc = 0;
+            (studentiData || []).forEach(function(s) {
+                if (s.classe === 'Foresteria') {
+                    fTot++;
+                    const id = getStudentId(s, s.room);
+                    if (assenzeData[id] && assenzeData[id].occupato) fOcc++;
+                }
+            });
+            if (statsForesteria) {
+                statsForesteria.textContent = 'Posti liberi: ' + (fTot - fOcc) + '/' + fTot;
+            }
+
+            // ── 3. Aggiorna foresteria occupata (input e classi) ──
+            roomsGrid.querySelectorAll('.foresteria-row').forEach(function(row) {
+                const id = row.dataset.foresteriaId;
+                if (!id) return;
+                const stato = assenzeData[id] || {};
+                row.classList.toggle('foresteria-occupato', !!stato.occupato);
+
+                const input = row.querySelector('.foresteria-input');
+                if (input && document.activeElement !== input) {
+                    input.value = stato.nomeOccupante || '';
+                }
+            });
+        }
+        
+        /* ── Listener UI ──────────────────────────────────────── */
+        loginBtn.addEventListener('click', eseguiLogin);
+        emailInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') eseguiLogin(); });
+        passwordInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') eseguiLogin(); });
+
+        stampaBtn.addEventListener('click', stampaReport);
+        resetBtn.addEventListener('click', resetAssenze);
+        logoutBtn.addEventListener('click', eseguiLogout);
+
+/* ── NOTE LOCALI (offline): helpers localStorage ── */
+function salvaNotaLocale(valore) {
+    try { localStorage.setItem(NOTE_STORAGE_KEY, valore); }
+    catch (e) { console.warn('❌ Salvataggio nota locale:', e); }
+}
+function caricaNotaLocale() {
+    try { return localStorage.getItem(NOTE_STORAGE_KEY) || ''; }
+    catch (e) { console.warn('❌ Lettura nota locale:', e); return ''; }
+}
+
+/* ── NOTE LOCALI: listener input/blur ── */
+if (noteTextarea) {
+    let noteTimer = null;
+
+    noteTextarea.addEventListener('input', () => {
+        clearTimeout(noteTimer);
+        noteTimer = setTimeout(() => salvaNotaLocale(noteTextarea.value), 600);
+    });
+
+    noteTextarea.addEventListener('blur', () => {
+        clearTimeout(noteTimer);
+        salvaNotaLocale(noteTextarea.value);
+    });
+}
+
+/* ── NOTE LOCALI: pulsante ✕ ── */
+if (clearNoteBtn) {
+    clearNoteBtn.addEventListener('click', async () => {
+        const ok = await showConfirmDialog('Svuotare le note locali?');
+        if (!ok) return;
+        if (noteTextarea) noteTextarea.value = '';
+        salvaNotaLocale('');
+    });
+}
+
+        /* ── Auth state ───────────────────────────────────────── */
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                loginScreen.style.display = 'none';
+                appScreen.style.display   = 'block';
+
+                unsubscribeAnagrafica?.();
+                unsubscribeAssenze?.();
+                unsubscribeLastReset?.();
+       
+
+                  unsubscribeAnagrafica = onValue(ref(db, 'anagrafica'), (s) => {
+                    const d = s.val();
+                    studentiData = d
+                        ? (Array.isArray(d) ? d : Object.values(d)).filter(x => x && x.cognome)
+                        : [];
+                    generaGriglia();   // rebuild completo (raro, cambia anagrafica)
+                });
+
+                unsubscribeAssenze = onValue(ref(db, 'assenze'), (s) => {
+                    assenzeData = s.val() || {};
+                    aggiornaCardModificate();   // ← incrementale (frequente)
+                });
+
+                unsubscribeLastReset = onValue(ref(db, 'ultimoReset'), (snapshot) => {
+                    const val = snapshot.val();
+                    if (val) {
+                        const dateObj = new Date(val);
+                        const data = dateObj.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' });
+                        const ora = dateObj.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+                        lastResetDateSpan.textContent = `| Ultimo reset: ${data} ore ${ora}`;
+                    } else {
+                        lastResetDateSpan.textContent = '| Ultimo reset: —';
+                    }
+                });
+
+   /* ── Note locali: carica da localStorage ── */
+if (noteTextarea) {
+    noteTextarea.value = caricaNotaLocale();
+}
+
+            } else {
+                unsubscribeAnagrafica?.();
+unsubscribeAssenze?.();
+unsubscribeLastReset?.();
+unsubscribeAnagrafica = unsubscribeAssenze = unsubscribeLastReset = null;
+
+                loginScreen.style.display = 'block';
+                appScreen.style.display   = 'none';
+
+                emailInput.value = '';
+                passwordInput.value = '';
+                loginError.textContent = '';
+                roomsGrid.innerHTML = '';
+
+                // Pulisce la textarea al logout per non lasciare testo visibile
+                if (noteTextarea) noteTextarea.value = '';
+            }
+        });
+    </script>
+</body>
+</html>
